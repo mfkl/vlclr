@@ -663,46 +663,13 @@ public static partial class VLCCore
     /// </summary>
     /// <returns>The picture, or zero for a null picture.</returns>
     public static unsafe nint PictureHold(nint picture)
-    {
-        if (picture == 0)
-        {
-            return 0;
-        }
-
-        // vlc_atomic_rc_inc: increment all of the atomic_uintptr_t.
-        ref nuint references = ref ((Gen.Picture*)picture)->Refs.Refs;
-        if (nint.Size == 8)
-        {
-            Interlocked.Increment(ref Unsafe.As<nuint, long>(ref references));
-        }
-        else
-        {
-            Interlocked.Increment(ref Unsafe.As<nuint, int>(ref references));
-        }
-        return picture;
-    }
+        => (nint)Gen.Picture.Hold((Gen.Picture*)picture);
 
     /// <summary>
     /// Release a picture reference, mirroring VLC's inline picture_Release.
     /// </summary>
     public static unsafe void PictureRelease(nint picture)
-    {
-        if (picture == 0)
-        {
-            return;
-        }
-
-        // vlc_atomic_rc_t is an atomic_uintptr_t: decrement all of it, as
-        // vlc_atomic_rc_dec does, so a borrow reaches the high half.
-        ref nuint references = ref ((Gen.Picture*)picture)->Refs.Refs;
-        bool last = nint.Size == 8
-            ? Interlocked.Decrement(ref Unsafe.As<nuint, long>(ref references)) == 0
-            : Interlocked.Decrement(ref Unsafe.As<nuint, int>(ref references)) == 0;
-        if (last)
-        {
-            PictureDestroy(picture);
-        }
-    }
+        => Gen.Picture.Release((Gen.Picture*)picture);
 
     /// <summary>
     /// Get the chroma description for a fourcc code.

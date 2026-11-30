@@ -190,18 +190,7 @@ public readonly struct VLCFilterContext
     public unsafe nint NewPicture()
     {
         if (_filterPtr == 0) return 0;
-        var filter = (VLCFilter*)_filterPtr;
-        nint picture = 0;
-        var callbacks = (VLCFilterVideoCallbacks*)filter->Owner.Callbacks;
-        if (callbacks != null && callbacks->BufferNew != 0)
-        {
-            picture = ((delegate* unmanaged<nint, nint>)callbacks->BufferNew)(_filterPtr);
-        }
-        if (picture == 0)
-        {
-            // Owners that set no allocator (legacy), as in filter_NewPicture.
-            picture = VLCCore.PictureNewFromFormat((nint)Unsafe.AsPointer(ref filter->FormatOut->Video));
-        }
+        nint picture = (nint)VLCLR.Native.Interop.Filter.NewPicture((VLCLR.Native.Interop.Filter*)_filterPtr);
         if (picture == 0)
         {
             Logger.Warning("can't get output picture");
