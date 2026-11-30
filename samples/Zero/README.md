@@ -19,7 +19,8 @@ Windows x64, measured against the Native AOT samples:
 | LoadLibrary + `vlc_entry`, median of 41 cold processes | 264 µs | 1,285 µs | 308 µs | 1,202 µs |
 | Private memory added by loading it | +40 KB | +1,568 KB | +36 KB | +1,572 KB |
 
-The blur's AVX2 kernel runs at the same speed in both builds.
+On Linux x64 the plugins are 20.7 KB and 32.5 KB, on macOS arm64 49.3 KB and
+65.7 KB. The blur's AVX2 kernel runs at the same speed in both builds.
 
 ## What changes
 
