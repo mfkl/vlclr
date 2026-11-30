@@ -190,14 +190,14 @@ internal static unsafe class YadifScalar
     // A sample, zero-extended.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static nint Load<T>(T* p) where T : unmanaged
-        => typeof(T) == typeof(byte) ? *(byte*)p : *(ushort*)p;
+        => sizeof(T) == 1 ? *(byte*)p : *(ushort*)p;
 
     // |a - b|: from AbsTable for bytes, computed for 16-bit samples (a table
     // would need 2^17 entries).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static nint AbsDiff<T>(byte* t, nint a, nint b) where T : unmanaged
     {
-        if (typeof(T) == typeof(byte))
+        if (sizeof(T) == 1)
         {
             return t[a - b];
         }

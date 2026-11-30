@@ -7,7 +7,7 @@
 //
 // LGPL-2.1-or-later, like the VLC source it is ported from.
 
-using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using VLCLR.Native;
 
 namespace VLCLR.Filters.Video;
@@ -112,7 +112,7 @@ public static unsafe class XDeinterlace
         // Progressive
         for (int y = 0; y < 8; y += 2)
         {
-            Unsafe.CopyBlockUnaligned(dst, src1, 8);
+            NativeMemory.Copy(src1, dst, 8);
             dst += iDst;
 
             for (int x = 0; x < 8; x++)
@@ -132,7 +132,7 @@ public static unsafe class XDeinterlace
         // Interlaced
         for (int y = 0; y < 8; y += 2)
         {
-            Unsafe.CopyBlockUnaligned(dst, src, 8);
+            NativeMemory.Copy(src, dst, 8);
             dst += iDst;
 
             for (int x = 0; x < 8; x++)
@@ -151,7 +151,7 @@ public static unsafe class XDeinterlace
         // Interlaced
         for (int y = 0; y < 8; y += 2)
         {
-            Unsafe.CopyBlockUnaligned(dst, src, 8);
+            NativeMemory.Copy(src, dst, 8);
             dst += iDst;
 
             for (int x = 0; x < 8; x++)
@@ -220,7 +220,7 @@ public static unsafe class XDeinterlace
         // Progressive
         for (int y = 0; y < height; y += 2)
         {
-            Unsafe.CopyBlockUnaligned(dst, src, (uint)width);
+            NativeMemory.Copy(src, dst, (nuint)width);
             dst += iDst;
 
             if (y < height - 2)
@@ -249,7 +249,7 @@ public static unsafe class XDeinterlace
         // Interlaced
         for (int y = 0; y < height; y += 2)
         {
-            Unsafe.CopyBlockUnaligned(dst, src, (uint)width);
+            NativeMemory.Copy(src, dst, (nuint)width);
             dst += iDst;
 
             if (y < height - 2)

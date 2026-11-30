@@ -102,12 +102,12 @@ internal static unsafe class YadifReference
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Load<T>(T* p) where T : unmanaged
-        => typeof(T) == typeof(byte) ? *(byte*)p : *(ushort*)p;
+        => sizeof(T) == 1 ? *(byte*)p : *(ushort*)p;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Store<T>(T* p, int value) where T : unmanaged
     {
-        if (typeof(T) == typeof(byte))
+        if (sizeof(T) == 1)
         {
             *(byte*)p = (byte)value;
         }
