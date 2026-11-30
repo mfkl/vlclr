@@ -103,6 +103,8 @@ if [ -n "$zero" ]; then
         vlccore="$(find "$(dirname "$vlc")" -name "libvlccore.$library_suffix*" \( -type f -o -type l \) | sort | head -n 1)"
         [ -n "$vlccore" ] || fail "no libvlccore.$library_suffix next to $vlc: set VLC_CORE_LIBRARY"
     fi
+    # Absolute: MSBuild resolves a relative path from the project's folder.
+    [ -z "$vlccore" ] || vlccore="$(cd "$(dirname "$vlccore")" && pwd)/$(basename "$vlccore")"
     for sample in Gain GaussianBlur; do
         project="$repo/samples/Zero/$sample"
         rm -rf "$project/bin" "$project/obj"
