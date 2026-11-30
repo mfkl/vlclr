@@ -16,12 +16,18 @@
 #     warm-up (the plugins are built with VLCLRFrameAllocationCheck, which
 #     logs what the frames allocated when a filter closes),
 #   - dotnet_mcp must answer each of its MCP tools as expected
-#     (mcp-check.py), and stop with VLC.
+#     (mcp-check.py), and stop with VLC,
+#   - the zero-mode samples (samples/Zero, no .NET runtime), built where
+#     Zero C# builds libraries (Linux x64 and arm64, macOS arm64, Windows
+#     x64): zero_gaussianblur and zero_gain must give VLC's output too.
 # A struct layout that does not match the platform ABI makes these fail
 # (the filter refuses the formats it is given, or reads garbage).
 #
 # Usage: tests/VlcEndToEnd/run.sh <vlc-executable> [work-dir]
 # The executable must start as is: set LD_LIBRARY_PATH or similar first.
+# The zero-mode samples link with libvlccore: lib/libvlccore.lib on Windows,
+# elsewhere VLC_CORE_LIBRARY, or the first libvlccore.so or .dylib found next
+# to the executable (download-vlc.sh's layout).
 # PYTHON overrides the Python 3 interpreter (default: python3).
 set -euo pipefail
 
@@ -84,6 +90,45 @@ for sample in GaussianBlur Yadif VideoOverlay SubtitleRenderer McpRemote Gain; d
         done
     fi
 done
+
+# Zero C# builds libraries for these systems only.
+case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64 | Linux-aarch64 | Darwin-arm64 | MINGW*-x86_64 | MSYS*-x86_64 | CYGWIN*-x86_64) zero=yes ;;
+    *) zero="" ;;
+esac
+if [ -n "$zero" ]; then
+    echo "== Building the zero-mode plugins"
+    vlccore="${VLC_CORE_LIBRARY:-}"
+    if [ -z "$vlccore" ] && [ "$library_suffix" != dll ]; then
+        vlccore="$(find "$(dirname "$vlc")" -name "libvlccore.$library_suffix*" \( -type f -o -type l \) | sort | head -n 1)"
+        [ -n "$vlccore" ] || fail "no libvlccore.$library_suffix next to $vlc: set VLC_CORE_LIBRARY"
+    fi
+    for sample in Gain GaussianBlur; do
+        project="$repo/samples/Zero/$sample"
+        rm -rf "$project/bin" "$project/obj"
+        dotnet build "$project" -c Release --nologo -v quiet ${vlccore:+"-p:VlcCoreLibrary=$(native_path "$vlccore")"} \
+            > "$work/build-zero-$sample.log" 2>&1 \
+            || { grep -E ' error ' "$work/build-zero-$sample.log" | sort -u; fail "building samples/Zero/$sample"; continue; }
+        plugin="$(find "$project/bin/Release" -path '*/native/*' -name "lib*_plugin.$library_suffix" | head -n 1)"
+        if [ -z "$plugin" ]; then
+            fail "samples/Zero/$sample: no lib*_plugin.$library_suffix in the build output"
+            continue
+        fi
+        mkdir -p "$work/plugins/Zero$sample"
+        cp "$plugin" "$work/plugins/Zero$sample/"
+        echo "   $(basename "$plugin"): $(wc -c < "$plugin" | tr -d ' ') bytes"
+        case "$library_suffix" in
+            so) exports="$(nm -D --defined-only "$plugin")" ;;
+            dylib) exports="$(nm -gU "$plugin" | sed 's/ _/ /')" ;;
+            *) exports="" ;;
+        esac
+        if [ -n "$exports" ]; then
+            for symbol in vlc_entry vlc_entry_api_version vlc_entry_copyright; do
+                grep -qw "$symbol" <<< "$exports" || fail "samples/Zero/$sample: missing export $symbol"
+            done
+        fi
+    done
+fi
 
 clip="$work/clip.y4m"
 "$python" -I "$here/make-y4m.py" "$clip" $width $height 25
@@ -165,6 +210,25 @@ parity() {
     [ "$status" -eq 0 ] || fail "$name: $dotnet_filter does not give the output of VLC's $vlc_filter"
 }
 
+# zero_parity NAME ZERO_FILTER ZERO_OPTION [FRAMEDIFF OPTIONS...]: after
+# parity NAME, the zero-mode filter must give the output of VLC's filter in
+# both of that run's VLC transcodes. Zero-mode plugins log nothing: VLC's
+# "using video filter module" line shows it opened.
+zero_parity() {
+    local name="$1" zero_filter="$2" zero_option="$3" run
+    shift 3
+    [ -n "$zero" ] || return 0
+    for run in 1 2; do
+        transcode "$name-zero-$run" "$zero_filter" $zero_option
+    done
+    expect_log "$name-zero-1" "using video filter module \"$zero_filter\"" "filter did not open"
+    local out="$work/out/$name" result status=0
+    result="$("$python" -I "$here/framediff.py" $width $height "$out-vlc-1.yuv" "$out-zero-1.yuv" \
+        --again "$out-vlc-2.yuv" "$out-zero-2.yuv" "$@")" || status=$?
+    echo "   $name (zero): $result"
+    [ "$status" -eq 0 ] || fail "$name: $zero_filter does not give the output of VLC's filter"
+}
+
 echo "== Comparing the ported filters with VLC's in $("$vlc" --version 2> /dev/null | head -n 1 || echo VLC)"
 transcode unfiltered ""
 unfiltered=unfiltered
@@ -175,6 +239,10 @@ parity blur-2 gaussianblur dotnet_gaussianblur --gaussianblur-sigma=2 ""
 expect_log blur-2-dotnet-1 'distribution is 13 pixels wide' "the sigma default (a float config value) did not reach VLC"
 parity blur-0.5 gaussianblur dotnet_gaussianblur --gaussianblur-sigma=0.5 --dotnet-gaussianblur-sigma=0.5
 parity blur-6 gaussianblur dotnet_gaussianblur --gaussianblur-sigma=6 --dotnet-gaussianblur-sigma=6
+# Without the option, blur-2 also checks zero_gaussianblur's sigma default.
+zero_parity blur-2 zero_gaussianblur ""
+zero_parity blur-0.5 zero_gaussianblur --zero-gaussianblur-sigma=0.5
+zero_parity blur-6 zero_gaussianblur --zero-gaussianblur-sigma=6
 
 # Yadif on a moving, interlaced clip: VLC's first picture is X's, the
 # second is dropped, then each output is yadif's of the previous input.
@@ -217,6 +285,22 @@ audio_parity() {
     [ "$status" -eq 0 ] || fail "$name: $dotnet_filter does not give the output of VLC's $vlc_filter"
 }
 
+# zero_audio_parity NAME TONE ZERO_FILTER ZERO_OPTION: after audio_parity
+# NAME on the same tone, the zero-mode filter must give the samples of VLC's,
+# and change the tone.
+zero_audio_parity() {
+    local name="$1" tone="$2" zero_filter="$3" zero_option="$4"
+    [ -n "$zero" ] || return 0
+    local out="$work/out/$name" result status=0
+    transcode_audio "$name-zero" "$tone" "$zero_filter" $zero_option
+    expect_log "$name-zero" "using audio filter module \"$zero_filter\"" "filter did not open"
+    "$python" -I "$here/wavdiff.py" "$out-none.wav" "$out-zero.wav" --expect-different > /dev/null \
+        || fail "$name: $zero_filter left the samples unchanged"
+    result="$("$python" -I "$here/wavdiff.py" "$out-vlc.wav" "$out-zero.wav")" || status=$?
+    echo "   $name (zero): $result"
+    [ "$status" -eq 0 ] || fail "$name: $zero_filter does not give the output of VLC's filter"
+}
+
 stereo_tone="$work/stereo.wav"
 surround_tone="$work/surround.wav"
 "$python" -I "$here/make-wav.py" "$stereo_tone" stereo
@@ -231,6 +315,13 @@ expect_log gain-5.1-to-stereo '6 to 6 channels \(2 proposed\)' "the filter was n
 # The gain defaults to 1 (a float config default): the tone comes out as it went in.
 transcode_audio gain-default "$stereo_tone" dotnet_gain
 "$python" -I "$here/wavdiff.py" "$work/out/gain-stereo-none.wav" "$work/out/gain-default.wav" > /dev/null     || fail "gain-default: the gain default (a float config value) did not reach VLC"
+zero_audio_parity gain-stereo "$stereo_tone" zero_gain --zero-gain-value=0.5
+zero_audio_parity gain-5.1 "$surround_tone" zero_gain --zero-gain-value=1.7
+if [ -n "$zero" ]; then
+    transcode_audio gain-default-zero "$stereo_tone" zero_gain
+    "$python" -I "$here/wavdiff.py" "$work/out/gain-stereo-none.wav" "$work/out/gain-default-zero.wav" > /dev/null \
+        || fail "gain-default-zero: zero_gain's default (a float config value) did not reach VLC"
+fi
 
 echo "== Playing the clip"
 play original "scene"
