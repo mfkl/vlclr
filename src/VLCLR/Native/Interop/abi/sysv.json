@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "abi": "sysv",
   "target": "x86_64-pc-linux-gnu",
-  "vlcCommit": "978212a42d569a8d13fd83eae205e1bff4c7096d",
+  "vlcCommit": "c5d6cdb85e28613d90b61c75d351c2066d8b3377",
   "pointerSize": 8,
   "headers": [
     "vlc_common.h",
@@ -37958,8 +37958,8 @@
         {
           "name": "full_fill",
           "type": {
-            "kind": "builtin",
-            "builtin": "bool"
+            "kind": "enum",
+            "name": "vlc_subpicture_area"
           },
           "offset": 32
         }
@@ -43262,6 +43262,28 @@
         {
           "name": "VIDEO_STEREO_OUTPUT_SIDE_BY_SIDE",
           "value": 4
+        }
+      ]
+    },
+    {
+      "name": "vlc_subpicture_area",
+      "header": "vlc_vout_display.h",
+      "underlyingType": {
+        "kind": "builtin",
+        "builtin": "uInt"
+      },
+      "members": [
+        {
+          "name": "VLC_SUBPICTURE_AREA_VIDEO",
+          "value": 0
+        },
+        {
+          "name": "VLC_SUBPICTURE_AREA_WINDOW",
+          "value": 1
+        },
+        {
+          "name": "VLC_SUBPICTURE_AREA_VIDEO_CROP",
+          "value": 2
         }
       ]
     },
@@ -49468,7 +49490,7 @@
       },
       "parameters": [
         {
-          "name": "",
+          "name": "pi_chan_order_in",
           "type": {
             "kind": "pointer",
             "element": {
@@ -49487,7 +49509,7 @@
           }
         },
         {
-          "name": "",
+          "name": "pi_chan_order_out",
           "type": {
             "kind": "pointer",
             "element": {

@@ -3,7 +3,7 @@
   // and symbols (libvlccore's export list).
   "vlc": {
     "repository": "https://code.videolan.org/videolan/vlc.git",
-    "commit": "978212a42d569a8d13fd83eae205e1bff4c7096d",
+    "commit": "c5d6cdb85e28613d90b61c75d351c2066d8b3377",
     "includeDir": "../../artifacts/vlc-headers/include",
     "symbols": "../../artifacts/vlc-headers/libvlccore.sym"
   },
