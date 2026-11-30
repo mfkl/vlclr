@@ -1,26 +1,31 @@
 # Zero-mode samples: VLC plugins with no .NET runtime
 
-[Gain](../Gain/README.md) and [GaussianBlur](../GaussianBlur/README.md) again,
-built with [Zero C#](https://github.com/OnurGumus/zero-csharp)
-(`ZeroCSharp.Sdk` 0.17.0) instead of Native AOT. The plugin is C# compiled to a
-native library with no garbage collector and no runtime in it. VLC loads it
-like any other plugin, and it gives the same output as VLC's own filter.
+[Gain](../Gain/README.md), [GaussianBlur](../GaussianBlur/README.md) and
+[Yadif](../Yadif/README.md) again, built with
+[Zero C#](https://github.com/OnurGumus/zero-csharp) (`ZeroCSharp.Sdk` 0.17.0)
+instead of Native AOT. The plugin is C# compiled to a native library with no
+garbage collector and no runtime in it. VLC loads it like any other plugin, and
+it gives the same output as VLC's own filter.
 
 | Folder | Plugin | Module, option |
 |---|---|---|
 | [`Gain/`](Gain) | `libzero_gain_plugin` | `zero_gain`, `--zero-gain-value` |
 | [`GaussianBlur/`](GaussianBlur) | `libzero_gaussianblur_plugin` | `zero_gaussianblur`, `--zero-gaussianblur-sigma` |
+| [`Yadif/`](Yadif) | `libzero_yadif_plugin` | `zero_yadif` |
 
 Windows x64, measured against the Native AOT samples:
 
-| | Gain, zero | Gain, Native AOT | Blur, zero | Blur, Native AOT |
+| | Size, zero | Size, Native AOT | Private memory added by loading it, zero | Native AOT |
 |---|---|---|---|---|
-| Plugin size | 21.5 KB | 911.5 KB | 31.5 KB | 1,018.5 KB |
-| LoadLibrary + `vlc_entry`, median of 41 cold processes | 264 µs | 1,285 µs | 308 µs | 1,202 µs |
-| Private memory added by loading it | +40 KB | +1,568 KB | +36 KB | +1,572 KB |
+| Gain | 21.5 KB | 911.5 KB | +32 KB | +1,564 KB |
+| GaussianBlur | 31.5 KB | 1,015.0 KB | +28 KB | +1,564 KB |
+| Yadif | 47.0 KB | 1,028.0 KB | +36 KB | +1,576 KB |
 
-On Linux x64 the plugins are 20.7 KB and 32.5 KB, on macOS arm64 49.3 KB and
-65.7 KB. The blur's AVX2 kernel runs at the same speed in both builds.
+LoadLibrary and `vlc_entry` take 264 µs for zero Gain against 1,285 µs with
+Native AOT, and 308 µs against 1,202 µs for the blur (median of 41 cold
+processes). On Linux x64 the Gain and blur plugins are 20.7 KB and 32.5 KB, on
+macOS arm64 49.3 KB and 65.7 KB. The blur's AVX2 kernel runs at the same speed
+in both builds.
 
 ## What changes
 
@@ -35,11 +40,14 @@ runtime, so a zero plugin does without:
   keep the plugin object behind a `GCHandle`. A zero plugin registers with
   `ModuleBuilder`, exports `vlc_entry` itself, sets `filter->ops` from a static
   struct, and keeps its state in `p_sys`: the gain value itself, or a native
-  struct for the blur.
+  struct for the blur and yadif.
 - **No garbage collector.** Nothing allocated with `new` is ever freed. The
   blur copies its one array out to native memory when it opens, then works in
   `NativeMemory` buffers it frees on close.
-- **No exceptions.** A failed check aborts VLC.
+- **No exceptions.** A failed check aborts VLC. VLCLR.Filters' `Yadif` class
+  throws on pictures of different layouts, so zero Yadif checks them first and
+  passes the picture through, as the Native AOT plugin does when it catches the
+  exception.
 - **No CPU detection at run time.** `Avx2.IsSupported` is decided when the
   plugin is built: GaussianBlur builds for x86-64-v3 (AVX2), and VLC crashes on
   a CPU without AVX2. Native AOT at its default x86-64-v2 doesn't detect AVX2
@@ -48,6 +56,11 @@ runtime, so a zero plugin does without:
   has its own AVX loop ([`GainKernel.cs`](Gain/GainKernel.cs)). VLCLR.Filters'
   blur kernels (`GaussianBlurReference`, `GaussianBlurSimd`,
   `GaussianBlurSimdMax`) compile unchanged.
+- **No `Vector128<T>` arithmetic.** zerocore has the vector types and a list of
+  x86 and Arm intrinsics, but not their operators or `Vector128.Max`, `Abs`
+  and the rest, which yadif's vector kernels are written with. Zero Yadif runs
+  `YadifScalar`, and `XDeinterlace` for the first picture, both compiled
+  unchanged.
 - **No `VLCLogger`.** It is on the runtime side of VLCLR, so these samples
   log nothing: VLC's own `using video filter module "zero_gaussianblur"` line
   shows that one opened.
@@ -498,6 +511,380 @@ gives them again after a change.
  }
 ```
 
+### Yadif plugin
+
+```diff
+--- a/samples/Yadif/YadifPlugin.cs
++++ b/samples/Zero/Yadif/YadifPlugin.cs
+@@ -1,164 +1,257 @@
++// VLC's yadif deinterlacer as a zero-mode C# plugin: no .NET runtime, no GC.
++//
++// The same filter as samples/Yadif, around VLCLR.Filters' YadifScalar and
++// XDeinterlace compiled unchanged, registered with VLCLR's ModuleBuilder and
++// written against VLCLR's generated interop: VLCVideoFilterBase and the Yadif
++// class need the full runtime (GCHandle, exceptions, arrays that are freed).
++// The state is a native struct in filter->p_sys, freed on close.
++
++using System;
++using System.Runtime.CompilerServices;
++using System.Runtime.InteropServices;
+ using VLCLR.Filters.Video;
++using VLCLR.Module;
+ using VLCLR.Native;
+ using VLCLR.Native.Interop;
+-using VLCLR.Plugin;
+-
+-namespace YadifSample;
+-
+-/// <summary>
+-/// VLC's yadif deinterlacer as a C# plugin: same output as VLC's deinterlace
+-/// filter in yadif mode, picture for picture, using the fastest
+-/// implementation the build supports. The kernels are <see cref="Yadif"/> and
+-/// <see cref="XDeinterlace"/> from VLCLR.Filters; this class is the VLC video
+-/// filter around them, with the picture history and timestamps of VLC's
+-/// DoDeinterlacing (modules/video_filter/deinterlace/common.c).
+-/// </summary>
+-[VLCModule("dotnet_yadif")]
+-[VLCCapability("video filter", Score = 0)]
+-[VLCDescription("Yadif deinterlacer (C#)")]
+-public unsafe partial class YadifPlugin : VLCVideoFilterBase
++
++namespace ZeroYadif;
++
++public static unsafe class YadifPlugin
+ {
+     private const int MaxPlanes = 5; // PICTURE_PLANE_MAX
+ 
+-    private Yadif? _yadif;
++    private struct State
++    {
++        // 1 or 2 bytes per sample.
++        public int PixelSize;
++
++        // The last three input pictures, oldest first, held (pp_history), and
++        // their dates (meta).
++        public Picture* History0, History1, History2;
++        public fixed long Dates[3];
++
++        // How many pictures the output is behind the input: 0 until yadif has
++        // its three pictures, then 1 (i_frame_offset).
++        public int FrameOffset;
++    }
++
++    private static FilterOperations s_ops;
+ 
+-    // The last three input pictures, oldest first, held (pp_history), and
+-    // their dates (meta).
+-    private readonly nint[] _history = new nint[3];
+-    private readonly long[] _dates = new long[3];
++    [UnmanagedCallersOnly(EntryPoint = "vlc_entry_api_version")]
++    public static byte* ApiVersion() => CString.FromLiteral("4.0.6"u8);
+ 
+-    // How many pictures the output is behind the input: 0 until yadif has
+-    // its three pictures, then 1 (i_frame_offset).
+-    private int _frameOffset;
++    [UnmanagedCallersOnly(EntryPoint = "vlc_entry_copyright")]
++    public static byte* Copyright() => CString.FromLiteral("VLCLR"u8);
+ 
+-    // The date of the picture being returned, for SetOutputProperties.
+-    private long _outputDate;
++    [UnmanagedCallersOnly(EntryPoint = "vlc_entry")]
++    public static int Entry(nint vlcSet, nint opaque)
++        => ModuleBuilder.Create(vlcSet, opaque)
++            .WithName("zero_yadif")
++            .WithCapability("video filter")
++            .WithScore(0)
++            .WithNoUnload()
++            .WithDescription("Yadif deinterlacer (zero-mode C#)")
++            .WithSubcategory(VLCConfigSubcategory.SUBCAT_VIDEO_VFILTER)
++            .WithOpenCallback(&Open)
++            .Register();
+ 
+-    protected override bool OnOpen(VLCFilterContext context)
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static int Open(nint filterPtr)
+     {
++        Filter* filter = (Filter*)filterPtr;
++
+         // Same checks as VLC's deinterlace filter in yadif mode: planar, one
+         // or two bytes per sample, the same chroma out. Where VLC falls back
+         // to its blend mode (packed chromas), this filter refuses.
+-        uint chroma = context.InputFormat.Chroma;
+-        nint description = VLCCore.FourccGetChromaDescription(chroma);
+-        if (description == 0 || ((VLCChromaDescription*)description)->PixelSize > 2)
+-        {
+-            context.Logger.Debug($"unsupported chroma {context.ChromaString}");
+-            return false;
+-        }
+-        if (((VLCChromaDescription*)description)->PlaneCount != 3)
+-        {
+-            context.Logger.Error($"yadif needs a planar chroma ({context.ChromaString})");
+-            return false;
+-        }
+-        if (context.OutputFormat.Chroma != chroma)
+-        {
+-            context.Logger.Error("Input and output chromas don't match");
+-            return false;
+-        }
++        uint chroma = filter->FmtIn.Video.Chroma;
++        ChromaDescription* description = VlcFourcc.GetChromaDescription(chroma);
++        if (description == null || description->PixelSize > 2 || description->PlaneCount != 3)
++            return -1;
++        if (filter->FmtOut.Video.Chroma != chroma)
++            return -1;
+ 
+-        // Auto picks the fastest implementation the build and the CPU support
+-        // for the bit depth.
+-        uint pixelBits = ((VLCChromaDescription*)description)->PixelBits;
+-        int bitDepth = ((VLCChromaDescription*)description)->PixelSize == 1 ? 8
+-            : pixelBits is > 8 and <= 16 ? (int)pixelBits : 16;
+-        _yadif = new Yadif(YadifImplementation.Auto, bitDepth);
+-        ResetHistory();
+-        context.Logger.Debug($"deinterlacing with yadif ({_yadif.Implementation})");
+-        return true;
++        State* s = (State*)NativeMemory.AllocZeroed((nuint)sizeof(State));
++        if (s == null)
++            return -1;
++        s->PixelSize = (int)description->PixelSize;
++        ResetHistory(s);
++        filter->Sys = s;
++
++        s_ops.FilterVideo = &FilterVideo;
++        s_ops.Flush = &Flush;
++        s_ops.Close = &Close;
++        fixed (FilterOperations* ops = &s_ops)
++            filter->Ops = ops;
++        return 0;
+     }
+ 
+-    protected override nint ProcessFrameToOutput(VLCFrame frame)
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static Picture* FilterVideo(Filter* filter, Picture* input)
+     {
+-        nint output = Context.NewPicture();
+-        if (output == 0)
++        if (input == null)
++            return null;
++        Picture* output = Filter.NewPicture(filter);
++        if (output == null)
+         {
+-            return 0;
++            Picture.Release(input);
++            return null;
+         }
+ 
+         // Slide the history and the dates.
+-        VLCCore.PictureRelease(_history[0]);
+-        _history[0] = _history[1];
+-        _history[1] = _history[2];
+-        _history[2] = VLCCore.PictureHold(frame.NativePtr);
+-        _dates[0] = _dates[1];
+-        _dates[1] = _dates[2];
+-        _dates[2] = frame.Date;
++        State* s = (State*)filter->Sys;
++        Picture.Release(s->History0);
++        s->History0 = s->History1;
++        s->History1 = s->History2;
++        s->History2 = Picture.Hold(input);
++        s->Dates[0] = s->Dates[1];
++        s->Dates[1] = s->Dates[2];
++        s->Dates[2] = input->Date;
+ 
+         // The output takes the date of the picture it is made from.
+-        _outputDate = _dates[2 - _frameOffset];
++        long outputDate = s->Dates[2 - s->FrameOffset];
+ 
+-        nint previous = _history[0], current = _history[1], next = _history[2];
+-        Span<VLCPlane> outputPlanes = Planes(output, stackalloc VLCPlane[MaxPlanes]);
+-        Span<VLCPlane> nextPlanes = Planes(next, stackalloc VLCPlane[MaxPlanes]);
+-        if (previous != 0 && current != 0)
++        Picture* previous = s->History0, current = s->History1, next = s->History2;
++        if (previous != null && current != null)
+         {
+             // RenderYadifSingle: the first field is kept, the second rebuilt
+             // between the previous and the current picture.
+-            try
+-            {
+-                _yadif!.Render(Planes(previous, stackalloc VLCPlane[MaxPlanes]), Planes(current, stackalloc VLCPlane[MaxPlanes]),
+-                    nextPlanes, outputPlanes, field: 0, parity: 1);
+-            }
+-            catch
++            if (!Fits(previous, current, next, output, s->PixelSize))
+             {
+-                // Pictures of different layouts: the base logs it and passes
+-                // the input through.
+-                VLCCore.PictureRelease(output);
+-                throw;
++                // Pictures of different layouts: passed through.
++                Picture.Release(output);
++                return input;
+             }
+-            _frameOffset = 1;
+-            return output;
++            Render(previous, current, next, output, s->PixelSize, field: 0, parity: 1);
++            s->FrameOffset = 1;
++            return Done(output, input, outputDate);
+         }
+-        if (current == 0 && previous == 0)
++        if (current == null && previous == null)
+         {
+             // The first picture, with no history yet: X on its own.
+-            XDeinterlace.Render(nextPlanes, outputPlanes);
+-            return output;
++            XDeinterlace.Render(Planes(next), Planes(output));
++            return Done(output, input, outputDate);
+         }
+ 
+         // The second picture: yadif has two of the three it needs, and VLC
+         // drops it. (VLC's builds with NDEBUG return the input instead,
+         // interlaced and with the date the next output gets.)
+-        _frameOffset = 1;
+-        VLCCore.PictureRelease(output);
+-        return 0;
++        s->FrameOffset = 1;
++        Picture.Release(output);
++        Picture.Release(input);
++        return null;
+     }
+ 
+-    protected override void SetOutputProperties(nint output, nint input)
++    private static Picture* Done(Picture* output, Picture* input, long date)
+     {
+-        base.SetOutputProperties(output, input);
+-        ref VLCPicture picture = ref *(VLCPicture*)output;
+-        picture.Date = _outputDate;
+-        picture.Progressive = 1;
+-        picture.FieldCount = 2;
++        Picture.CopyProperties(output, input);
++        Picture.Release(input);
++        output->Date = date;
++        output->Progressive = 1;
++        output->NbFields = 2;
++        return output;
+     }
+ 
+-    // FlushDeinterlacing: the next picture is a first one again.
+-    protected override void OnFlush() => ResetHistory();
++    // The planes of a picture, as VLCLR.Filters takes them.
++    private static ReadOnlySpan<VLCPlane> Planes(Picture* picture)
++        => new((VLCPlane*)&picture->P, Math.Min(picture->Planes, MaxPlanes));
+ 
+-    protected override void OnClose() => ResetHistory();
++    // Yadif.Render's checks: the three pictures and the output have the same
++    // layout.
++    private static bool Fits(Picture* previous, Picture* current, Picture* next, Picture* output, int pixelSize)
++    {
++        int planes = Math.Min(output->Planes, MaxPlanes);
++        if (previous->Planes < planes || current->Planes < planes || next->Planes < planes)
++            return false;
++        for (int n = 0; n < planes; n++)
++        {
++            Plane* cur = (Plane*)&current->P + n;
++            Plane* dst = (Plane*)&output->P + n;
++            if (((Plane*)&previous->P + n)->Pitch != cur->Pitch || ((Plane*)&next->P + n)->Pitch != cur->Pitch)
++                return false;
++            if (dst->VisiblePitch > cur->VisiblePitch || dst->VisibleLines > cur->VisibleLines
++                || dst->VisiblePitch > dst->Pitch || dst->VisiblePitch % pixelSize != 0 || cur->Pitch % pixelSize != 0)
++                return false;
++        }
++        return true;
++    }
+ 
+-    private void ResetHistory()
++    // Yadif.Render with the scalar kernel: every plane.
++    private static void Render(Picture* previous, Picture* current, Picture* next, Picture* output, int pixelSize,
++        int field, int parity)
+     {
+-        for (int i = 0; i < _history.Length; i++)
++        int planes = Math.Min(output->Planes, MaxPlanes);
++        for (int n = 0; n < planes; n++)
+         {
+-            VLCCore.PictureRelease(_history[i]);
+-            _history[i] = 0;
+-            _dates[i] = VlcConfig.TickInvalid;
++            Plane* prev = (Plane*)&previous->P + n, cur = (Plane*)&current->P + n;
++            Plane* nxt = (Plane*)&next->P + n, dst = (Plane*)&output->P + n;
++            if (pixelSize == 2)
++                Plane<ushort>(prev, cur, nxt, dst, field, parity);
++            else
++                Plane<byte>(prev, cur, nxt, dst, field, parity);
+         }
+-        _frameOffset = 0;
+     }
+ 
+-    // The planes of a picture, in a buffer of MaxPlanes.
+-    private Span<VLCPlane> Planes(nint picture, Span<VLCPlane> buffer)
++    // The per-plane loop of RenderYadif: copy the kept lines, filter the
++    // others, duplicate the first and last lines.
++    private static void Plane<T>(Plane* previous, Plane* current, Plane* next, Plane* output, int field, int parity)
++        where T : unmanaged
+     {
+-        var frame = new VLCFrame(picture, Context);
+-        int count = Math.Min(frame.PlaneCount, MaxPlanes);
+-        for (int i = 0; i < count; i++)
++        byte* dstPixels = output->Pixels;
++        byte* prevPixels = previous->Pixels;
++        byte* curPixels = current->Pixels;
++        byte* nextPixels = next->Pixels;
++        int pitch = current->Pitch;
++        int dstPitch = output->Pitch;
++        int lines = output->VisibleLines;
++        int visiblePitch = output->VisiblePitch;
++        int width = visiblePitch / sizeof(T);
++        int stride = pitch / sizeof(T);
++
++        for (int y = 1; y < lines - 1; y++)
+         {
+-            buffer[i] = frame.GetPlane(i);
++            byte* dstLine = dstPixels + (nint)y * dstPitch;
++            if (y % 2 == field || parity == 2)
++            {
++                NativeMemory.Copy(curPixels + (nint)y * pitch, dstLine, (nuint)visiblePitch);
++            }
++            else
++            {
++                // Spatial checks only when enough data
++                int mode = y >= 2 && y < lines - 2 ? 0 : 2;
++                int prefs = y < lines - 2 ? stride : -stride;
++                int mrefs = y - 1 != 0 ? -stride : stride;
++                YadifScalar.Line((T*)dstLine, (T*)(prevPixels + (nint)y * pitch), (T*)(curPixels + (nint)y * pitch),
++                    (T*)(nextPixels + (nint)y * pitch), width, prefs, mrefs, parity, mode);
++            }
++
++            // We duplicate the first and last lines
++            if (y == 1)
++                NativeMemory.Copy(dstLine, dstLine - dstPitch, (nuint)dstPitch);
++            else if (y == lines - 2)
++                NativeMemory.Copy(dstLine, dstLine + dstPitch, (nuint)dstPitch);
+         }
+-        return buffer[..count];
++    }
++
++    // FlushDeinterlacing: the next picture is a first one again.
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static void Flush(Filter* filter) => ResetHistory((State*)filter->Sys);
++
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static void Close(Filter* filter)
++    {
++        State* s = (State*)filter->Sys;
++        ResetHistory(s);
++        NativeMemory.Free(s);
++    }
++
++    private static void ResetHistory(State* s)
++    {
++        Picture.Release(s->History0);
++        Picture.Release(s->History1);
++        Picture.Release(s->History2);
++        s->History0 = s->History1 = s->History2 = null;
++        for (int i = 0; i < 3; i++)
++            s->Dates[i] = VlcConfig.TickInvalid;
++        s->FrameOffset = 0;
+     }
+ }
+```
+
 ## Building
 
 Any .NET 10 SDK: the zero SDK comes from NuGet. On Windows the plugin links
@@ -514,12 +901,14 @@ The plugin is `bin/Release/zero03/native/libzero_gain_plugin.dll` (`.so`,
 for the Native AOT samples. Zero C# builds libraries for Windows x64, Linux x64
 and arm64, and macOS arm64 (no macOS x64).
 
-`tests/VlcEndToEnd/run.sh` builds both and checks them against VLC's
-`gaussianblur` and `gain` in a VLC 4 nightly, in CI.
+`tests/VlcEndToEnd/run.sh` builds the three and checks them against VLC's
+`gaussianblur`, `deinterlace` in yadif mode and `gain` in a VLC 4 nightly, in
+CI.
 
 ## Usage
 
 ```
 vlc --audio-filter=zero_gain --zero-gain-value=0.5 audio.wav
 vlc --video-filter=zero_gaussianblur --zero-gaussianblur-sigma=4 video.mp4
+vlc --video-filter=zero_yadif interlaced.mp4
 ```

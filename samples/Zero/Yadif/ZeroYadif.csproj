@@ -1,0 +1,20 @@
+<!-- samples/Yadif as a zero-mode plugin: no .NET runtime in the library. See
+     ../README.md. Build: dotnet build -c Release; the plugin is
+     bin/Release/zero03/native/libzero_yadif_plugin.dll (.so, .dylib). -->
+<Project Sdk="ZeroCSharp.Sdk/0.17.0">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <NativeLib>Shared</NativeLib>
+    <AssemblyName>libzero_yadif_plugin</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- VLCLR.Filters' scalar yadif kernel and X deinterlacer, compiled
+         unchanged. Its vector kernels need Vector128<T> and Vector256<T>
+         arithmetic, which zerocore doesn't have. -->
+    <Compile Include="..\..\..\src\VLCLR.Filters\Video\YadifReference.cs" />
+    <Compile Include="..\..\..\src\VLCLR.Filters\Video\YadifScalar.cs" />
+    <Compile Include="..\..\..\src\VLCLR.Filters\Video\XDeinterlace.cs" />
+    <Compile Include="..\..\..\src\VLCLR\Native\VLCPlane.cs" />
+  </ItemGroup>
+  <Import Project="..\..\..\src\VLCLR\build\zero\VLCLR.Zero.targets" />
+</Project>
