@@ -1,0 +1,59 @@
+<Project>
+  <!--
+    VLCLR for zero-mode plugins (Zero C#, ZeroCSharp.Sdk): C# compiled to a
+    native library with no .NET runtime and no garbage collector. Import it
+    between the zero SDK's Sdk.props and Sdk.targets (see samples/Zero).
+
+    It compiles VLCLR's generated interop, the inline ports on it
+    (InteropInline.cs) and ModuleBuilder into the plugin as source, and links
+    the plugin with libvlccore:
+      - win-x64: lib/libvlccore.lib, in this repository.
+      - linux-x64, linux-arm64, osx-arm64: VlcCoreLibrary, the path of a VLC 4
+        libvlccore.so or libvlccore.dylib (tests/VlcEndToEnd/download-vlc.sh
+        unpacks one).
+
+    VLCLRZeroShims (default true): CLong, CULong, OperatingSystem and
+    RuntimeInformation, which the interop uses and zerocore doesn't have.
+    Set it to false with a zerocore that has them.
+  -->
+  <PropertyGroup>
+    <VLCLRRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..'))</VLCLRRoot>
+    <VLCLRZeroShims Condition="'$(VLCLRZeroShims)' == ''">true</VLCLRZeroShims>
+    <Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
+    <!-- The zero SDK turns on C# 15's updated memory safety rules, under
+         which every field of an explicit-layout struct must be marked
+         unsafe or safe. The generated interop isn't. -->
+    <Features></Features>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DefineConstants Condition="'$(ZeroTarget)' == 'win-x64'">$(DefineConstants);VLCLR_ZERO_WINDOWS</DefineConstants>
+    <DefineConstants Condition="'$(ZeroTarget)' == 'osx-arm64'">$(DefineConstants);VLCLR_ZERO_MACOS</DefineConstants>
+    <DefineConstants Condition="'$(ZeroTarget)' == 'linux-x64' or '$(ZeroTarget)' == 'linux-arm64'">$(DefineConstants);VLCLR_ZERO_LINUX</DefineConstants>
+    <DefineConstants Condition="'$(ZeroTarget)' == 'linux-arm64' or '$(ZeroTarget)' == 'osx-arm64'">$(DefineConstants);VLCLR_ZERO_ARM64</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ZeroShims.cs" Condition="'$(VLCLRZeroShims)' == 'true'" />
+    <Compile Include="$(VLCLRRoot)src/VLCLR/Native/Interop/*.g.cs" />
+    <Compile Include="$(VLCLRRoot)src/VLCLR/Native/InteropInline.cs" />
+    <Compile Include="$(VLCLRRoot)src/VLCLR/Module/ModuleBuilder.cs" />
+    <Compile Include="$(VLCLRRoot)src/VLCLR/Module/VLCModuleConstants.cs" />
+    <Compile Include="$(VLCLRRoot)src/VLCLR/Module/VLCVariadic.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ZeroLinkLibrary Include="$(VLCLRRoot)lib/libvlccore.lib" DllImport="libvlccore" ZeroTarget="win-x64" />
+    <ZeroLinkLibrary Include="$(VlcCoreLibrary)" DllImport="libvlccore" ZeroTarget="$(ZeroTarget)"
+                     Condition="'$(VlcCoreLibrary)' != '' and '$(ZeroTarget)' != 'win-x64'" />
+  </ItemGroup>
+
+  <Target Name="VLCLRZeroCheckLibvlccore" BeforeTargets="CoreCompile"
+          Condition="'$(ZeroTarget)' != 'win-x64' and '$(ZeroTarget)' != 'dotnet'">
+    <Error Condition="'$(VlcCoreLibrary)' == ''"
+           Text="A zero-mode VLC plugin for $(ZeroTarget) links with libvlccore: set VlcCoreLibrary to the path of a VLC 4 libvlccore (for example -p:VlcCoreLibrary=artifacts/vlc/root/usr/lib/libvlccore.so)." />
+    <Error Condition="'$(VlcCoreLibrary)' != '' and !Exists('$(VlcCoreLibrary)')"
+           Text="VlcCoreLibrary '$(VlcCoreLibrary)' doesn't exist." />
+  </Target>
+</Project>
