@@ -1,0 +1,11 @@
+<!-- samples/Gain as a zero-mode plugin: no .NET runtime in the library.
+     See ../README.md. Build: dotnet build -c Release; the plugin is
+     bin/Release/zero03/native/libzero_gain_plugin.dll (.so, .dylib). -->
+<Project Sdk="ZeroCSharp.Sdk/0.17.0">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <NativeLib>Shared</NativeLib>
+    <AssemblyName>libzero_gain_plugin</AssemblyName>
+  </PropertyGroup>
+  <Import Project="..\..\..\src\VLCLR\build\zero\VLCLR.Zero.targets" />
+</Project>

@@ -1,0 +1,21 @@
+<!-- samples/GaussianBlur as a zero-mode plugin: no .NET runtime in the
+     library. See ../README.md. Build: dotnet build -c Release; the plugin is
+     bin/Release/zero03/native/libzero_gaussianblur_plugin.dll (.so, .dylib). -->
+<Project Sdk="ZeroCSharp.Sdk/0.17.0">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <NativeLib>Shared</NativeLib>
+    <AssemblyName>libzero_gaussianblur_plugin</AssemblyName>
+    <!-- Zero mode detects no CPU features at run time: the AVX2 kernel is
+         used when the build targets x86-64-v3, and VLC crashes on a CPU
+         without AVX2. Build with -p:ZeroInstructionSet= for the scalar one. -->
+    <ZeroInstructionSet Condition="'$(ZeroInstructionSet)' == '' and '$(ZeroTarget)' != 'osx-arm64' and '$(ZeroTarget)' != 'linux-arm64'">x86-64-v3</ZeroInstructionSet>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- VLCLR.Filters' blur kernels, compiled unchanged. -->
+    <Compile Include="..\..\..\src\VLCLR.Filters\Video\GaussianBlurReference.cs" />
+    <Compile Include="..\..\..\src\VLCLR.Filters\Video\GaussianBlurSimd.cs" />
+    <Compile Include="..\..\..\src\VLCLR.Filters\Video\GaussianBlurSimdMax.cs" />
+  </ItemGroup>
+  <Import Project="..\..\..\src\VLCLR\build\zero\VLCLR.Zero.targets" />
+</Project>

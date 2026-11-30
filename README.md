@@ -58,6 +58,17 @@ frame, and reuse buffers. Two tools check it:
   leaves the measurement out. `tests/VlcEndToEnd/run.sh` turns it on and fails
   on any allocating filter.
 
+## Zero mode: no .NET runtime
+
+A plugin written against the generated bindings and `ModuleBuilder`, without
+the base classes, can also be built with
+[Zero C#](https://github.com/OnurGumus/zero-csharp): C# compiled to a native
+library with no runtime and no garbage collector. The zero Gain plugin is
+21.5 KB against 911.5 KB with Native AOT, and loads about 5 times faster. It
+also gives up exceptions, managed allocations that get freed, and CPU
+detection at run time. [`samples/Zero`](samples/Zero/README.md) has Gain and
+GaussianBlur both ways, with the diff.
+
 ## What libvlccore offers
 
 A VLC plugin is a module of one kind (video filter, decoder, demuxer, ...)
@@ -129,6 +140,7 @@ for how the bindings are generated and kept in step with VLC.
 | [Yadif](samples/Yadif/README.md) | Port of VLC's yadif deinterlacer with the same output, SIMD included | Windows, Linux, macOS |
 | [Gain](samples/Gain/README.md) | Port of VLC's gain audio filter with the same output | Windows, Linux, macOS |
 | [McpRemote](samples/McpRemote/README.md) | Interface module that lets AI agents control VLC over the Model Context Protocol | Windows, Linux, macOS |
+| [Zero](samples/Zero/README.md) | Gain and GaussianBlur in zero mode, with no .NET runtime, and the diff with the Native AOT samples | Windows x64, Linux x64, macOS arm64 |
 
 ### Advanced samples
 
@@ -170,7 +182,7 @@ dotnet publish samples/VideoOverlay -c Release
 | `src/VLCLR.Generators/` | Attribute-based VLC module source generator |
 | `src/VLCLR.ImageSharp/` | Frame and text-rendering helpers |
 | `src/VLCLR.Filters/` | Ports of VLC's video filters |
-| `samples/` | Native AOT plugin examples, each with its own guide |
+| `samples/` | Native AOT plugin examples, each with its own guide; `samples/Zero` in zero mode |
 | `tests/` | Unit, ABI, integration, and visual tests |
 | `benchmarks/` | Rendering and filter performance measurements |
 
