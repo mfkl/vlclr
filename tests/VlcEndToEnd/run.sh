@@ -19,7 +19,8 @@
 #     (mcp-check.py), and stop with VLC,
 #   - the zero-mode samples (samples/Zero, no .NET runtime), built where
 #     Zero C# builds libraries (Linux x64 and arm64, macOS arm64, Windows
-#     x64): zero_gaussianblur and zero_gain must give VLC's output too.
+#     x64): zero_gaussianblur, zero_yadif and zero_gain must give VLC's output
+#     too.
 # A struct layout that does not match the platform ABI makes these fail
 # (the filter refuses the formats it is given, or reads garbage).
 #
@@ -105,7 +106,7 @@ if [ -n "$zero" ]; then
     fi
     # Absolute: MSBuild resolves a relative path from the project's folder.
     [ -z "$vlccore" ] || vlccore="$(cd "$(dirname "$vlccore")" && pwd)/$(basename "$vlccore")"
-    for sample in Gain GaussianBlur; do
+    for sample in Gain GaussianBlur Yadif; do
         project="$repo/samples/Zero/$sample"
         rm -rf "$project/bin" "$project/obj"
         dotnet build "$project" -c Release --nologo -v quiet ${vlccore:+"-p:VlcCoreLibrary=$(native_path "$vlccore")"} \
@@ -257,6 +258,7 @@ transcode unfiltered-interlaced ""
 unfiltered=unfiltered-interlaced
 parity yadif deinterlace dotnet_yadif --sout-deinterlace-mode=yadif "" --skip-edges 3
 expect_log yadif-vlc-1 'using yadif deinterlace method' "VLC's deinterlace filter did not use yadif"
+zero_parity yadif zero_yadif "" --skip-edges 3
 clip="$progressive_clip"
 
 echo "== Comparing the ported audio filters with VLC's"
