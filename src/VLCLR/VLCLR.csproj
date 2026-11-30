@@ -21,6 +21,12 @@
     <None Include="build\VLCLR.targets" Pack="true" PackagePath="build" />
   </ItemGroup>
 
+  <!-- build/zero is compiled into zero-mode plugins (VLCLR.Zero.targets), not into VLCLR:
+       its shims stand in for .NET types. -->
+  <ItemGroup>
+    <Compile Remove="build\zero\**" />
+  </ItemGroup>
+
   <!-- .NET 9+ takes the switches' values from FeatureSwitchDefinition; net8.0 from this -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
     <EmbeddedResource Include="ILLink.Substitutions.xml" LogicalName="ILLink.Substitutions.xml" />
