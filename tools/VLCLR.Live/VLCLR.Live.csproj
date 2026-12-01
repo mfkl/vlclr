@@ -1,0 +1,14 @@
+<!-- vlclr-live: rebuilds a zero_live kernel (samples/Zero/Live/Kernel) on
+     every save, for the zero_live VLC filter to swap in while the video plays.
+     dotnet run - -help, or pack and install it as a tool. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>vlclr-live</ToolCommandName>
+    <PackageId>VLCLR.Live</PackageId>
+  </PropertyGroup>
+</Project>

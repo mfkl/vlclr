@@ -1,0 +1,14 @@
+<!-- A zero_live kernel: Kernel.cs and the helpers in Live/, built into a
+     library with no .NET runtime that the zero_live VLC filter loads and
+     swaps while the video plays. vlclr-live (tools/VLCLR.Live) rebuilds it
+     on every save; dotnet build works too, for the IDE. See ../README.md. -->
+<Project Sdk="ZeroCSharp.Sdk/0.17.0">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <NativeLib>Shared</NativeLib>
+    <AssemblyName>live_kernel</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Plain unsafe code, as the VLCLR zero samples (VLCLR.Zero.targets). -->
+    <Features></Features>
+  </PropertyGroup>
+</Project>
