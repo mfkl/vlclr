@@ -70,6 +70,68 @@ public unsafe partial struct Filter
     }
 }
 
+public static unsafe partial class Var
+{
+    /// <summary>
+    /// var_InheritString: the string value of <paramref name="name"/> for
+    /// <paramref name="obj"/>, from the object, its parents or the options.
+    /// Free it with <see cref="VlcMemory.Free"/>.
+    /// </summary>
+    /// <returns>The UTF-8 string, or null if it is unset or empty.</returns>
+    public static byte* InheritString(ObjectHeader* obj, byte* name)
+    {
+        Value value;
+        if (Inherit(obj, name, VlcVariables.VarString, &value) != 0)
+            return null;
+        if (value.String != null && *value.String == 0)
+        {
+            VlcMemory.Free(value.String);
+            return null;
+        }
+        return value.String;
+    }
+}
+
+/// <summary>Memory that VLC allocated and hands over to the caller.</summary>
+public static unsafe partial class VlcMemory
+{
+    /// <summary>
+    /// free with VLC's C runtime (libvlc_free), for strings and buffers VLC
+    /// allocated, such as <see cref="Var.InheritString"/>'s. On Windows VLC's
+    /// C runtime may not be the plugin's (msvcrt or the UCRT), and freeing
+    /// with the wrong one corrupts the heap.
+    /// </summary>
+    public static void Free(void* pointer)
+    {
+        if (pointer == null)
+            return;
+#if VLCLR_ZERO_WINDOWS
+        // libvlc.dll is in every VLC process; without it the memory is left.
+        nint libvlc;
+        fixed (char* name = "libvlc.dll")
+            libvlc = GetModuleHandleW(name);
+        var free = libvlc != 0
+            ? (delegate* unmanaged[Cdecl]<void*, void>)GetProcAddress(libvlc, CString.FromLiteral("libvlc_free"u8))
+            : null;
+        if (free != null)
+            free(pointer);
+#elif VLCLR_ZERO
+        // Linux and macOS: one C library for VLC and the plugin.
+        System.Runtime.InteropServices.NativeMemory.Free(pointer);
+#else
+        VLCCore.Free((nint)pointer);
+#endif
+    }
+
+#if VLCLR_ZERO_WINDOWS
+    [System.Runtime.InteropServices.DllImport("kernel32")]
+    private static extern nint GetModuleHandleW(char* name);
+
+    [System.Runtime.InteropServices.DllImport("kernel32")]
+    private static extern void* GetProcAddress(nint module, byte* name);
+#endif
+}
+
 /// <summary>C strings from UTF-8 literals, without copying them.</summary>
 public static unsafe class CString
 {

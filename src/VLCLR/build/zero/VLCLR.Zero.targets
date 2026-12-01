@@ -11,6 +11,9 @@
       - linux-x64, linux-arm64, osx-arm64: VlcCoreLibrary, the path of a VLC 4
         libvlccore.so or libvlccore.dylib (tests/VlcEndToEnd/download-vlc.sh
         unpacks one).
+    and, on win-x64, with kernel32 (bflat's kernel32.lib), which plugins
+    may use too. It defines VLCLR_ZERO, and VLCLR_ZERO_WINDOWS, _LINUX,
+    _MACOS and _ARM64 by target.
 
     VLCLRZeroShims (default true): CLong, CULong, OperatingSystem and
     RuntimeInformation, which the interop uses and zerocore doesn't have.
@@ -27,6 +30,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
+    <DefineConstants>$(DefineConstants);VLCLR_ZERO</DefineConstants>
     <DefineConstants Condition="'$(ZeroTarget)' == 'win-x64'">$(DefineConstants);VLCLR_ZERO_WINDOWS</DefineConstants>
     <DefineConstants Condition="'$(ZeroTarget)' == 'osx-arm64'">$(DefineConstants);VLCLR_ZERO_MACOS</DefineConstants>
     <DefineConstants Condition="'$(ZeroTarget)' == 'linux-x64' or '$(ZeroTarget)' == 'linux-arm64'">$(DefineConstants);VLCLR_ZERO_LINUX</DefineConstants>
@@ -45,6 +49,9 @@
 
   <ItemGroup>
     <ZeroLinkLibrary Include="$(VLCLRRoot)lib/libvlccore.lib" DllImport="libvlccore" ZeroTarget="win-x64" />
+    <!-- VlcMemory.Free finds libvlc_free with GetModuleHandleW and GetProcAddress. -->
+    <ZeroLinkLibrary Include="$(NuGetPackageRoot)zerocsharp.bflat.win-x64/$(ZeroSdkVersion)/tools/bflat/lib/windows/x64/kernel32.lib"
+                     DllImport="kernel32" ZeroTarget="win-x64" />
     <ZeroLinkLibrary Include="$(VlcCoreLibrary)" DllImport="libvlccore" ZeroTarget="$(ZeroTarget)"
                      Condition="'$(VlcCoreLibrary)' != '' and '$(ZeroTarget)' != 'win-x64'" />
   </ItemGroup>
