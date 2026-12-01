@@ -67,7 +67,9 @@ library with no runtime and no garbage collector. The zero Gain plugin is
 21.5 KB against 911.5 KB with Native AOT, and loads about 5 times faster. It
 also gives up exceptions, managed allocations that get freed, and CPU
 detection at run time. [`samples/Zero`](samples/Zero/README.md) has Gain,
-GaussianBlur and Yadif both ways, with the diff.
+GaussianBlur and Yadif both ways, with the diff. A zero library can also be
+unloaded, which [`samples/Zero/Live`](samples/Zero/Live/README.md) uses to
+swap a video filter's code in VLC on every save, while the video plays.
 
 ## What libvlccore offers
 
@@ -141,6 +143,7 @@ for how the bindings are generated and kept in step with VLC.
 | [Gain](samples/Gain/README.md) | Port of VLC's gain audio filter with the same output | Windows, Linux, macOS |
 | [McpRemote](samples/McpRemote/README.md) | Interface module that lets AI agents control VLC over the Model Context Protocol | Windows, Linux, macOS |
 | [Zero](samples/Zero/README.md) | Gain, GaussianBlur and Yadif in zero mode, with no .NET runtime, and the diff with the Native AOT samples | Windows x64, Linux x64, macOS arm64 |
+| [Zero Live](samples/Zero/Live/README.md) | A zero-mode video filter whose C# you edit while VLC plays, reloaded on every save, with the `vlclr-live` tool | Windows x64 |
 
 ### Advanced samples
 
