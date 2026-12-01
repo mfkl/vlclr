@@ -41,4 +41,30 @@ static class Effect
         }
         frame.Label("MOSAIC", size);
     }
+
+    // Moving things leave trails: each picture is mixed into the ones before.
+    // The mix is kept with frame.Keep, so the trails go on through a save.
+    static void Echo(Frame frame, int length)
+    {
+        for (int p = 0; p < 3; p++)
+        {
+            Plane plane = frame.Plane(p);
+            string name = p == 0 ? "ECHO Y" : p == 1 ? "ECHO U" : "ECHO V";
+            // 8.8 fixed point: long trails fade all the way out.
+            Span<ushort> trail = frame.Keep<ushort>(name, plane.Width * plane.Height, out bool isNew);
+            for (int y = 0; y < plane.Height; y++)
+            {
+                Span<byte> row = plane.Row(y);
+                Span<ushort> last = trail.Slice(y * plane.Width, plane.Width);
+                for (int x = 0; x < row.Length; x++)
+                {
+                    int now = row[x] << 8;
+                    int mixed = isNew ? now : last[x] + (now - last[x]) / length;
+                    last[x] = (ushort)mixed;
+                    row[x] = (byte)((mixed + 128) >> 8);
+                }
+            }
+        }
+        frame.Label("ECHO", length);
+    }
 }

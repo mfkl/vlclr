@@ -1,13 +1,19 @@
 // The picture a kernel edits: three 8-bit planes (Y, then U and V at the
-// chroma's resolution), changed in place, and a label for the HUD.
+// chroma's resolution), changed in place, a label for the HUD, and memory
+// that stays across pictures and saves (Keep).
 
 namespace VLCLR.Live;
 
 public readonly unsafe struct Frame
 {
     private readonly LiveFrame* _frame;
+    private readonly Arena _arena;
 
-    internal Frame(LiveFrame* frame) => _frame = frame;
+    internal Frame(LiveFrame* frame, Arena arena)
+    {
+        _frame = frame;
+        _arena = arena;
+    }
 
     public Plane Y => new(_frame->Y);
     public Plane U => new(_frame->U);
@@ -21,6 +27,61 @@ public readonly unsafe struct Frame
 
     // Pictures since VLC opened the filter.
     public long Number => _frame->Number;
+
+    // Memory that stays from picture to picture, and from one save to the
+    // next: the host keeps it until VLC closes the filter. A kernel asking for
+    // the same name and count gets the same memory back, with what was left
+    // in it. New memory is zeroed (isNew). If the host's room is used up, it
+    // is arena memory for this picture only, and the HUD says KEPT FULL.
+    public Span<T> Keep<T>(string name, int count) where T : unmanaged => Keep<T>(name, count, out _);
+
+    public Span<T> Keep<T>(string name, int count, out bool isNew) where T : unmanaged
+    {
+        LiveKept* kept = (LiveKept*)_frame->Kept;
+        byte* data = _frame->Kept + LiveKept.DataOffset;
+        long size = (long)count * sizeof(T);
+        ulong key = Hash(name);
+        int slot = 0;
+        while (slot < kept->Count && kept->Keys[slot] != key)
+            slot++;
+        if (slot < kept->Count && kept->Sizes[slot] == size)
+        {
+            isNew = false;
+            return new Span<T>(data + kept->Offsets[slot], count);
+        }
+
+        // New, or another size: a new block. The old one's room isn't reused.
+        isNew = true;
+        long offset = (kept->Used + 63) & ~63L;
+        if (count < 0 || slot == LiveKept.MaxBlocks || offset + size > _frame->KeptSize - LiveKept.DataOffset)
+        {
+            kept->Full = 1;
+            return _arena.AllocSpan<T>(count);
+        }
+        if (slot == kept->Count)
+        {
+            kept->Keys[slot] = key;
+            kept->Count++;
+        }
+        kept->Offsets[slot] = offset;
+        kept->Sizes[slot] = size;
+        kept->Used = offset + size;
+        var block = new Span<T>(data + offset, count);
+        block.Clear();
+        return block;
+    }
+
+    // FNV-1a.
+    private static ulong Hash(string name)
+    {
+        ulong hash = 14695981039346656037;
+        foreach (char c in name)
+        {
+            hash ^= c;
+            hash *= 1099511628211;
+        }
+        return hash;
+    }
 
     // Adds to what the HUD shows this kernel doing: "TINT TEAL + MOSAIC 16".
     public void Label(string text)
