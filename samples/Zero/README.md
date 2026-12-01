@@ -13,6 +13,10 @@ it gives the same output as VLC's own filter.
 | [`GaussianBlur/`](GaussianBlur) | `libzero_gaussianblur_plugin` | `zero_gaussianblur`, `--zero-gaussianblur-sigma` |
 | [`Yadif/`](Yadif) | `libzero_yadif_plugin` | `zero_yadif` |
 
+[`Live/`](Live/README.md) goes further: a video filter whose C# you edit while
+VLC plays. Each save is a new zero library that VLC swaps in on the next
+picture, and unloads the old one, which only a library with no runtime allows.
+
 Windows x64, measured against the Native AOT samples:
 
 | | Size, zero | Size, Native AOT | Private memory added by loading it, zero | Native AOT |
@@ -33,7 +37,7 @@ A zero plugin compiles VLCLR's generated interop
 (`src/VLCLR/Native/Interop`), the inline ports on it
 (`src/VLCLR/Native/InteropInline.cs`) and `ModuleBuilder` into itself, as
 source. [`VLCLR.Zero.targets`](../../src/VLCLR/build/zero/VLCLR.Zero.targets)
-does that, and links libvlccore. Everything else in VLCLR needs the .NET
+does that, and links libvlccore (and kernel32 on Windows). Everything else in VLCLR needs the .NET
 runtime, so a zero plugin does without:
 
 - **No filter base classes.** `VLCVideoFilterBase` and `VLCAudioFilterBase`
