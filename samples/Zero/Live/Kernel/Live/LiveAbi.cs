@@ -9,7 +9,7 @@ namespace VLCLR.Live;
 
 public static class LiveAbi
 {
-    public const int Version = 1;
+    public const int Version = 2;
 }
 
 // One plane of the picture: Width bytes in each of Height lines, Pitch apart.
@@ -35,6 +35,12 @@ public unsafe struct LiveFrame
     public byte* Scratch;
     public nint ScratchSize;
 
+    // The host's memory kept from picture to picture and from kernel to
+    // kernel, until the filter closes (frame.Keep): a LiveKept, its blocks
+    // from LiveKept.DataOffset on.
+    public byte* Kept;
+    public nint KeptSize;
+
     // Set by the kernel: what its arena handed out, and what it allocated on
     // its own heap (which nothing frees), during this frame.
     public nint ArenaBytes;
@@ -44,6 +50,27 @@ public unsafe struct LiveFrame
     public const int LabelSize = 48;
     public fixed byte Label[LabelSize];
     public int LabelLength;
+}
+
+// The start of the kept memory: which blocks the kernels asked for, by
+// name. The host zeroes it once; the kernels fill it in.
+public unsafe struct LiveKept
+{
+    public const int MaxBlocks = 32;
+    public const int DataOffset = 1024;
+
+    public int Count;
+
+    // Set by the kernel when a block didn't fit, this picture.
+    public int Full;
+
+    // Bytes in use from DataOffset on.
+    public long Used;
+
+    // The name's hash, the block's offset from DataOffset and its size.
+    public fixed ulong Keys[MaxBlocks];
+    public fixed long Offsets[MaxBlocks];
+    public fixed long Sizes[MaxBlocks];
 }
 
 public struct LiveBuildInfo
