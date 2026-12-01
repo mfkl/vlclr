@@ -19,6 +19,9 @@ public static unsafe class LivePlugin
 {
     // The kernel's arena: enough for a copy of a 4K picture's brightness.
     private const int ScratchSize = 16 << 20;
+    // Memory kept across pictures and kernels (frame.Keep): enough for a 4K
+    // picture in 16 bits.
+    private const int KeptSize = 32 << 20;
     private const int FlashFrames = 25;
     private const int MemorySamples = 40;
     private const int FramesPerMemorySample = 12;
@@ -49,6 +52,7 @@ public static unsafe class LivePlugin
         public long Frame;
         public LiveFrame Work;
         public byte* Scratch;
+        public byte* Kept;
 
         public fixed long Memory[MemorySamples];
         public int MemoryCount;
@@ -101,9 +105,11 @@ public static unsafe class LivePlugin
         s->DirLength = Os.FromUtf8(dir, s->Dir, Os.MaxPath - 32);
         VlcMemory.Free(dir);
         s->Scratch = (byte*)NativeMemory.Alloc(ScratchSize);
-        if (s->DirLength == 0 || s->Scratch == null)
+        s->Kept = (byte*)NativeMemory.AllocZeroed(KeptSize);
+        if (s->DirLength == 0 || s->Scratch == null || s->Kept == null)
         {
             NativeMemory.Free(s->Scratch);
+            NativeMemory.Free(s->Kept);
             NativeMemory.Free(s);
             return -1;
         }
@@ -223,6 +229,8 @@ public static unsafe class LivePlugin
         f->Number = s->Frame;
         f->Scratch = s->Scratch;
         f->ScratchSize = ScratchSize;
+        f->Kept = s->Kept;
+        f->KeptSize = KeptSize;
         f->ArenaBytes = 0;
         f->HeapBytes = 0;
         f->LabelLength = 0;
@@ -261,7 +269,7 @@ public static unsafe class LivePlugin
         if (flash)
             canvas.Border(4 * scale, Yuv.Green);
 
-        const int MaxLines = 9;
+        const int MaxLines = 10;
         TextLine* lines = stackalloc TextLine[MaxLines];
         Yuv* colors = stackalloc Yuv[MaxLines];
         int n = 0;
@@ -331,6 +339,25 @@ public static unsafe class LivePlugin
                 colors[n] = Yuv.Red;
             }
             n++;
+
+            LiveKept* kept = (LiveKept*)s->Kept;
+            if (kept->Count > 0 || kept->Full != 0)
+            {
+                lines[n].Append("KEPT       ");
+                lines[n].AppendBytes(kept->Used);
+                if (kept->Full != 0)
+                {
+                    lines[n].Append(" FULL: STARTS OVER EACH PICTURE");
+                    colors[n] = Yuv.Red;
+                }
+                else
+                {
+                    lines[n].Append(" IN ");
+                    lines[n].Append(kept->Count);
+                    lines[n].Append(kept->Count == 1 ? " BLOCK, ACROSS SAVES" : " BLOCKS, ACROSS SAVES");
+                }
+                n++;
+            }
         }
         if (s->Failed > s->Number)
         {
@@ -380,6 +407,7 @@ public static unsafe class LivePlugin
         if (s->Module != 0)
             Os.Unload(s->Module);
         NativeMemory.Free(s->Scratch);
+        NativeMemory.Free(s->Kept);
         NativeMemory.Free(s);
     }
 }

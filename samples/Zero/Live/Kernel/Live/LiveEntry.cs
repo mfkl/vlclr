@@ -25,7 +25,8 @@ public static unsafe class LiveEntry
         // A zero-csharp arena in the host's memory: nothing to free, and
         // nothing left behind when the host unloads this library.
         Arena arena = Arena.FromBuffer(frame->Scratch, (nuint)frame->ScratchSize, "live", stopOnOutOfMemory: true);
-        Effect.Run(new Frame(frame), arena);
+        ((LiveKept*)frame->Kept)->Full = 0;
+        Effect.Run(new Frame(frame, arena), arena);
         frame->ArenaBytes = (nint)arena.Used;
         frame->HeapBytes = GC.GetTotalAllocatedBytes() - heap;
     }
