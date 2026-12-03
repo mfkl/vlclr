@@ -23,8 +23,6 @@ public static unsafe class LivePlugin
     // picture in 16 bits.
     private const int KeptSize = 32 << 20;
     private const int FlashFrames = 25;
-    private const int MemorySamples = 40;
-    private const int FramesPerMemorySample = 12;
 
     private struct State
     {
@@ -47,15 +45,11 @@ public static unsafe class LivePlugin
         public long LoadTime;
         public long SwapTime;
         public long SwapFrame;
-        public int Reloads;
 
         public long Frame;
         public LiveFrame Work;
         public byte* Scratch;
         public byte* Kept;
-
-        public fixed long Memory[MemorySamples];
-        public int MemoryCount;
 
         public fixed char Dir[Os.MaxPath];
         public int DirLength;
@@ -197,7 +191,6 @@ public static unsafe class LivePlugin
             KernelPath(s, oldNumber, false, path);
             s->Previous = oldNumber;
             s->PreviousGone = Os.IsLoaded(path) ? 0 : 1;
-            s->Reloads++;
         }
         return true;
     }
@@ -237,14 +230,6 @@ public static unsafe class LivePlugin
         if (s->Run != null)
             s->Run(f);
 
-        if (s->Frame % FramesPerMemorySample == 0)
-        {
-            int count = Math.Min(s->MemoryCount, MemorySamples - 1);
-            for (int i = count; i > 0; i--)
-                s->Memory[i] = s->Memory[i - 1];
-            s->Memory[0] = Os.PrivateBytes();
-            s->MemoryCount = count + 1;
-        }
         DrawHud(s, f);
         s->Frame++;
 
@@ -269,7 +254,7 @@ public static unsafe class LivePlugin
         if (flash)
             canvas.Border(4 * scale, Yuv.Green);
 
-        const int MaxLines = 10;
+        const int MaxLines = 7;
         TextLine* lines = stackalloc TextLine[MaxLines];
         Yuv* colors = stackalloc Yuv[MaxLines];
         int n = 0;
@@ -279,102 +264,86 @@ public static unsafe class LivePlugin
             colors[i] = Yuv.White;
         }
 
-        lines[n].Append("ZERO_LIVE  ");
+        // Kernel 4   205 ms after save   frame 185
         if (s->Number > 0)
         {
-            lines[n].Append("KERNEL ");
+            lines[n].Append("Kernel ");
             lines[n].Append(s->Number);
-        }
-        else
-        {
-            lines[n].Append("NO KERNEL YET");
-        }
-        lines[n].Append("  FRAME ");
-        lines[n].Append(s->Frame);
-        int title = n++;
-
-        if (s->Number > 0)
-        {
-            if (s->Build.SavedAt != 0)
-            {
-                lines[n].Append("SAVED      ");
-                lines[n].AppendClock(s->Build.SavedAt);
-                n++;
-            }
-            lines[n].Append("RUNNING    ");
-            lines[n].AppendClock(s->SwapTime);
             // From save to picture, for a kernel that came in while playing.
             if (s->Build.SavedAt != 0 && s->SwapFrame > 0)
             {
-                lines[n].Append("  +");
+                lines[n].Append("   ");
                 lines[n].Append((s->SwapTime - s->Build.SavedAt) / 10_000);
-                lines[n].Append(" MS AFTER SAVE");
-                colors[n] = Yuv.Yellow;
+                lines[n].Append(" ms after save");
             }
-            n++;
+        }
+        else
+        {
+            lines[n].Append("No kernel yet");
+        }
+        lines[n].Append("   frame ");
+        lines[n].Append(s->Frame);
+        n++;
 
-            lines[n].Append("LOADED IN  ");
+        if (s->Number > 0)
+        {
+            lines[n].Append("Loaded in ");
             lines[n].AppendFixed(s->LoadTime / 1_000, 1);
-            lines[n].Append(" MS");
+            lines[n].Append(" ms");
             if (s->Previous > 0)
             {
-                lines[n].Append(", KERNEL ");
+                lines[n].Append(", kernel ");
                 lines[n].Append(s->Previous);
-                lines[n].Append(s->PreviousGone != 0 ? " UNLOADED: OK" : " STILL LOADED");
+                lines[n].Append(s->PreviousGone != 0 ? " unloaded" : " still loaded");
                 if (s->PreviousGone == 0)
                     colors[n] = Yuv.Red;
             }
             n++;
 
-            lines[n].Append("ARENA      ");
+            lines[n].Append("Arena  ");
             lines[n].AppendBytes(f->ArenaBytes);
-            lines[n].Append(" THIS FRAME, HOST MEMORY, REUSED");
+            lines[n].Append(" this picture, reused");
             n++;
 
-            lines[n].Append("HEAP       ");
+            lines[n].Append("Heap   ");
             lines[n].AppendBytes(f->HeapBytes);
             if (f->HeapBytes > 0)
             {
-                lines[n].Append(" THIS FRAME, NEVER FREED");
+                lines[n].Append(" this picture, never freed");
                 colors[n] = Yuv.Red;
             }
             n++;
 
             LiveKept* kept = (LiveKept*)s->Kept;
-            if (kept->Count > 0 || kept->Full != 0)
+            if (kept->Full != 0)
             {
-                lines[n].Append("KEPT       ");
+                lines[n].Append("Kept   full: starts over each picture");
+                colors[n++] = Yuv.Red;
+            }
+            else if (kept->Count > 0)
+            {
+                lines[n].Append("Kept   ");
                 lines[n].AppendBytes(kept->Used);
-                if (kept->Full != 0)
-                {
-                    lines[n].Append(" FULL: STARTS OVER EACH PICTURE");
-                    colors[n] = Yuv.Red;
-                }
-                else
-                {
-                    lines[n].Append(" IN ");
-                    lines[n].Append(kept->Count);
-                    lines[n].Append(kept->Count == 1 ? " BLOCK, ACROSS SAVES" : " BLOCKS, ACROSS SAVES");
-                }
+                lines[n].Append(", survives saves");
                 n++;
             }
         }
         if (s->Failed > s->Number)
         {
-            lines[n].Append("BUILD ");
+            lines[n].Append("Build ");
             lines[n].Append(s->Failed);
-            lines[n].Append(" FAILED: ");
-            lines[n].Append(s->Number > 0 ? "KEEPING THE LAST ONE" : "NOTHING RUNNING");
+            lines[n].Append(" failed, ");
+            if (s->Number > 0)
+            {
+                lines[n].Append("still running kernel ");
+                lines[n].Append(s->Number);
+            }
+            else
+            {
+                lines[n].Append("nothing running");
+            }
             colors[n++] = Yuv.Red;
         }
-
-        int memoryLine = n;
-        lines[n].Append("RELOADS ");
-        lines[n].Append(s->Reloads);
-        lines[n].Append("  VLC MEMORY ");
-        lines[n].AppendBytes(s->Memory[0]);
-        lines[n].Append(" ");
-        n++;
 
         if (f->LabelLength > 0)
         {
@@ -386,18 +355,15 @@ public static unsafe class LivePlugin
         int longest = 0;
         for (int i = 0; i < n; i++)
             longest = Math.Max(longest, lines[i].Length);
-        int barsWidth = MemorySamples * 2 * scale;
         int pad = 4 * scale;
         int x = 6 * scale, y = 6 * scale;
-        int width = Math.Max(longest * canvas.CharWidth, lines[memoryLine].Length * canvas.CharWidth + barsWidth) + 2 * pad;
+        int width = longest * canvas.CharWidth + 2 * pad;
         int height = n * canvas.LineHeight + 2 * pad - 2 * scale;
         canvas.Darken(x, y, width, height);
         if (flash)
             canvas.Fill(x, y, width, canvas.LineHeight + pad, Yuv.Green);
         for (int i = 0; i < n; i++)
             canvas.Text(x + pad, y + pad + i * canvas.LineHeight, ref lines[i], colors[i]);
-        canvas.Bars(x + pad + lines[memoryLine].Length * canvas.CharWidth, y + pad + memoryLine * canvas.LineHeight,
-            HudFont.Height * scale, s->Memory, s->MemoryCount, Yuv.Green);
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

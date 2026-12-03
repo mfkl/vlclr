@@ -8,7 +8,7 @@
 //
 //   vlclr-live stress [PROJECT] [--out DIR] [--count 200] [--per-second 10]
 //       Builds a few tints once, then puts them in DIR as new kernels at
-//       that rate: a reload test, its memory graph on VLC's HUD.
+//       that rate: a reload test.
 
 using VLCLR.Live.Tool;
 
