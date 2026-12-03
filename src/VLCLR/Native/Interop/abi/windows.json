@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "abi": "windows",
   "target": "x86_64-w64-windows-gnu",
-  "vlcCommit": "c5d6cdb85e28613d90b61c75d351c2066d8b3377",
+  "vlcCommit": "a446f1d592ca1421a078b4b1a1c7dcf6e6cd6138",
   "pointerSize": 8,
   "headers": [
     "vlc_common.h",
@@ -1142,10 +1142,14 @@
           "name": "i_physical_channels",
           "type": {
             "kind": "typedef",
-            "name": "uint16_t",
+            "name": "vlc_channel_mask",
             "element": {
-              "kind": "builtin",
-              "builtin": "uShort"
+              "kind": "typedef",
+              "name": "uint16_t",
+              "element": {
+                "kind": "builtin",
+                "builtin": "uShort"
+              }
             }
           },
           "offset": 8
@@ -14082,7 +14086,7 @@
       "name": "vlc_credential",
       "kind": "struct",
       "header": "vlc_keystore.h",
-      "size": 120,
+      "size": 160,
       "alignment": 8,
       "fields": [
         {
@@ -14150,12 +14154,52 @@
           "offset": 32
         },
         {
+          "name": "psz_token",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "builtin",
+              "builtin": "char",
+              "isConst": true
+            }
+          },
+          "offset": 40
+        },
+        {
+          "name": "ppsz_scopes",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "pointer",
+              "element": {
+                "kind": "builtin",
+                "builtin": "char",
+                "isConst": true
+              },
+              "isConst": true
+            }
+          },
+          "offset": 48
+        },
+        {
+          "name": "i_scopes",
+          "type": {
+            "kind": "typedef",
+            "name": "size_t",
+            "element": {
+              "kind": "builtin",
+              "builtin": "uLongLong"
+            }
+          },
+          "offset": 56
+        },
+        {
           "name": "i_get_order",
           "type": {
             "kind": "enum",
             "name": "@GET_FROM_URL"
           },
-          "offset": 40
+          "offset": 64
         },
         {
           "name": "p_keystore",
@@ -14170,7 +14214,7 @@
               }
             }
           },
-          "offset": 48
+          "offset": 72
         },
         {
           "name": "p_entries",
@@ -14185,7 +14229,7 @@
               }
             }
           },
-          "offset": 56
+          "offset": 80
         },
         {
           "name": "i_entries_count",
@@ -14193,7 +14237,30 @@
             "kind": "builtin",
             "builtin": "uInt"
           },
-          "offset": 64
+          "offset": 88
+        },
+        {
+          "name": "p_bearer_entries",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "typedef",
+              "name": "vlc_keystore_entry",
+              "element": {
+                "kind": "record",
+                "name": "vlc_keystore_entry"
+              }
+            }
+          },
+          "offset": 96
+        },
+        {
+          "name": "i_bearer_entries_count",
+          "type": {
+            "kind": "builtin",
+            "builtin": "uInt"
+          },
+          "offset": 104
         },
         {
           "name": "psz_split_domain",
@@ -14204,7 +14271,7 @@
               "builtin": "char"
             }
           },
-          "offset": 72
+          "offset": 112
         },
         {
           "name": "psz_var_username",
@@ -14215,7 +14282,7 @@
               "builtin": "char"
             }
           },
-          "offset": 80
+          "offset": 120
         },
         {
           "name": "psz_var_password",
@@ -14226,7 +14293,7 @@
               "builtin": "char"
             }
           },
-          "offset": 88
+          "offset": 128
         },
         {
           "name": "psz_dialog_username",
@@ -14237,7 +14304,7 @@
               "builtin": "char"
             }
           },
-          "offset": 96
+          "offset": 136
         },
         {
           "name": "psz_dialog_password",
@@ -14248,7 +14315,7 @@
               "builtin": "char"
             }
           },
-          "offset": 104
+          "offset": 144
         },
         {
           "name": "b_from_keystore",
@@ -14256,7 +14323,7 @@
             "kind": "builtin",
             "builtin": "bool"
           },
-          "offset": 112
+          "offset": 152
         },
         {
           "name": "b_store",
@@ -14264,7 +14331,7 @@
             "kind": "builtin",
             "builtin": "bool"
           },
-          "offset": 113
+          "offset": 153
         }
       ]
     },
@@ -19941,7 +20008,7 @@
                         },
                         "isConst": true
                       },
-                      "count": 7
+                      "count": 8
                     }
                   },
                   {
@@ -20027,7 +20094,7 @@
                         },
                         "isConst": true
                       },
-                      "count": 7
+                      "count": 8
                     }
                   },
                   {
@@ -20093,7 +20160,7 @@
                         },
                         "isConst": true
                       },
-                      "count": 7
+                      "count": 8
                     }
                   }
                 ],
@@ -20109,7 +20176,7 @@
       "name": "vlc_keystore_entry",
       "kind": "struct",
       "header": "vlc_keystore.h",
-      "size": 72,
+      "size": 80,
       "alignment": 8,
       "fields": [
         {
@@ -20123,7 +20190,7 @@
                 "builtin": "char"
               }
             },
-            "count": 7
+            "count": 8
           },
           "offset": 0
         },
@@ -20140,7 +20207,7 @@
               }
             }
           },
-          "offset": 56
+          "offset": 64
         },
         {
           "name": "i_secret_len",
@@ -20152,7 +20219,7 @@
               "builtin": "uLongLong"
             }
           },
-          "offset": 64
+          "offset": 72
         }
       ]
     },
@@ -40156,8 +40223,12 @@
           "value": 6
         },
         {
-          "name": "KEY_MAX",
+          "name": "KEY_SCOPE",
           "value": 7
+        },
+        {
+          "name": "KEY_MAX",
+          "value": 8
         }
       ]
     },
@@ -44461,6 +44532,18 @@
       "target": {
         "kind": "enum",
         "name": "vlc_chan_order_idx_t"
+      }
+    },
+    {
+      "name": "vlc_channel_mask",
+      "header": "vlc_es.h",
+      "target": {
+        "kind": "typedef",
+        "name": "uint16_t",
+        "element": {
+          "kind": "builtin",
+          "builtin": "uShort"
+        }
       }
     },
     {
@@ -62684,6 +62767,91 @@
       "callingConvention": "cdecl"
     },
     {
+      "name": "libvlc_InternalHttpBearerStore",
+      "header": "vlc_keystore.h",
+      "returnType": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "parameters": [
+        {
+          "name": "p_libvlc",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "typedef",
+              "name": "libvlc_int_t",
+              "element": {
+                "kind": "record",
+                "name": "libvlc_int_t"
+              }
+            }
+          }
+        },
+        {
+          "name": "psz_origin",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "builtin",
+              "builtin": "char",
+              "isConst": true
+            }
+          }
+        },
+        {
+          "name": "psz_realm",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "builtin",
+              "builtin": "char",
+              "isConst": true
+            }
+          }
+        },
+        {
+          "name": "ppsz_scopes",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "pointer",
+              "element": {
+                "kind": "builtin",
+                "builtin": "char",
+                "isConst": true
+              },
+              "isConst": true
+            }
+          }
+        },
+        {
+          "name": "i_scopes",
+          "type": {
+            "kind": "typedef",
+            "name": "size_t",
+            "element": {
+              "kind": "builtin",
+              "builtin": "uLongLong"
+            }
+          }
+        },
+        {
+          "name": "psz_token",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "builtin",
+              "builtin": "char",
+              "isConst": true
+            }
+          }
+        }
+      ],
+      "isExported": true,
+      "callingConvention": "cdecl"
+    },
+    {
       "name": "libvlc_InternalKeystoreClean",
       "header": "vlc_keystore.h",
       "returnType": {
@@ -76555,6 +76723,46 @@
       "callingConvention": "cdecl"
     },
     {
+      "name": "vlc_credential_get_bearer",
+      "header": "vlc_keystore.h",
+      "returnType": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "parameters": [
+        {
+          "name": "p_credential",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "typedef",
+              "name": "vlc_credential",
+              "element": {
+                "kind": "record",
+                "name": "vlc_credential"
+              }
+            }
+          }
+        },
+        {
+          "name": "p_parent",
+          "type": {
+            "kind": "pointer",
+            "element": {
+              "kind": "typedef",
+              "name": "vlc_object_t",
+              "element": {
+                "kind": "record",
+                "name": "vlc_object_t"
+              }
+            }
+          }
+        }
+      ],
+      "isExported": true,
+      "callingConvention": "cdecl"
+    },
+    {
       "name": "vlc_credential_init",
       "header": "vlc_keystore.h",
       "returnType": {
@@ -86669,7 +86877,7 @@
               },
               "isConst": true
             },
-            "count": 7
+            "count": 8
           }
         },
         {
@@ -86813,7 +87021,7 @@
               },
               "isConst": true
             },
-            "count": 7
+            "count": 8
           }
         }
       ],
@@ -86855,7 +87063,7 @@
               },
               "isConst": true
             },
-            "count": 7
+            "count": 8
           }
         },
         {
