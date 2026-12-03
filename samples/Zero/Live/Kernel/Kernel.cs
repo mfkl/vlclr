@@ -39,7 +39,7 @@ static class Effect
                     row[x] = (byte)(sums[block + x / bw] / counts[block + x / bw]);
             }
         }
-        frame.Label("MOSAIC", size);
+        frame.Label("mosaic", size);
     }
 
     // Moving things leave trails: each picture is mixed into the ones before.
@@ -65,6 +65,6 @@ static class Effect
                 }
             }
         }
-        frame.Label("ECHO", length);
+        frame.Label("echo", length);
     }
 }

@@ -9,15 +9,12 @@ keeps playing, state you keep goes on through the save, and the picture says
 what happened, and when:
 
 ```
-ZERO_LIVE  KERNEL 4  FRAME 185
-SAVED      14:45:12.837
-RUNNING    14:45:13.042  +205 MS AFTER SAVE
-LOADED IN  0.5 MS, KERNEL 2 UNLOADED: OK
-ARENA      84.3 KB THIS FRAME, HOST MEMORY, REUSED
-HEAP       0 B
-KEPT       675.0 KB IN 4 BLOCKS, ACROSS SAVES
-RELOADS 2  VLC MEMORY 122.0 MB ▁▁▁▁▁▁▁▁
-> MOSAIC 16 + TINT TEAL
+Kernel 4   205 ms after save   frame 185
+Loaded in 0.5 ms, kernel 3 unloaded
+Arena  84.3 KB this picture, reused
+Heap   0 B
+Kept   675.0 KB, survives saves
+> mosaic 16 + tint teal
 ```
 
 It works because a [zero-mode](../README.md) library has no runtime: no
@@ -49,8 +46,13 @@ Start the watcher, then VLC with the folder it prints:
 
 ```
 dotnet run --project tools/VLCLR.Live -c Release -- samples/Zero/Live/Kernel
-vlc --video-filter=zero_live --zero-live-dir="samples\Zero\Live\Kernel\bin\live" video.mp4
+vlc --dec-dev=none --video-filter=zero_live --zero-live-dir="samples\Zero\Live\Kernel\bin\live" video.mp4
 ```
+
+`--dec-dev=none` decodes in software. With hardware decoding, VLC 4 nightlies
+convert each Direct3D 11 picture for a CPU video filter like this one, and
+that conversion leaks about two pictures a frame and leaves garbage on the
+bottom rows. VLC's own CPU filters do the same (`--video-filter=invert`).
 
 `vlclr-live` builds the kernel once with `dotnet build` (a few seconds), takes
 the zero SDK's compiler command line from that build, then runs only the
@@ -75,24 +77,22 @@ vlclr-live samples/Zero/Live/Kernel
 The HUD is drawn into the picture, top left, at a size that follows the
 video's height.
 
-- **KERNEL n, FRAME f**: the kernel running and the picture number. The title
-  bar and a border flash green for 25 pictures after a swap.
-- **SAVED**: when the file was saved, from its write time.
-- **RUNNING**: when the kernel first ran, and how long after the save (yellow).
-- **LOADED IN**: how long `LoadLibrary` and the checks took, and whether the
-  kernel before is gone from the process (`GetModuleHandle` after `FreeLibrary`).
-- **ARENA**: what the kernel took from its arena this picture. The arena is
+- **Kernel n**: the kernel running, how long after the save it started, and
+  the picture number. The title bar and a border flash green for 25 pictures
+  after a swap.
+- **Loaded in**: how long `LoadLibrary` and the checks took, and whether the
+  kernel before is gone from the process (`GetModuleHandle` after
+  `FreeLibrary`): red if it is still loaded.
+- **Arena**: what the kernel took from its arena this picture. The arena is
   16 MB the filter owns: each picture starts it empty, so arena memory is
   never leaked, however often the code changes.
-- **HEAP**: what the kernel allocated with `new` this picture. Zero mode has
+- **Heap**: what the kernel allocated with `new` this picture. Zero mode has
   no garbage collector, so that's never freed: the line turns red.
-- **KEPT**: the memory kernels asked to keep with `frame.Keep`, which stays
+- **Kept**: the memory kernels asked to keep with `frame.Keep`, which stays
   from picture to picture and from one save to the next. Red if the 32 MB the
   filter keeps for it ran out.
-- **BUILD n FAILED: KEEPING THE LAST ONE** (red): the save didn't compile. The
-  errors are in the watcher's window; the video keeps the last kernel.
-- **RELOADS, VLC MEMORY**: kernels swapped so far, VLC's private memory and a
-  graph of it over the last 20 seconds.
+- **Build n failed, still running kernel m** (red): the save didn't compile.
+  The errors are in the watcher's window; the video keeps the last kernel.
 - **> label** (yellow): what the effect says it does, from `frame.Label`.
 
 ## Writing a kernel
@@ -113,7 +113,7 @@ Ready-made effects: `Tint(Color)`, `Gray()`, `Invert()`, `Thermal(arena)`,
 `Edges(arena)` and `Comic(arena)`; `Kernel.cs` has `Mosaic(frame, arena,
 size)`, written out. Colors are `Color.Red`, `Orange`, `Gold`, `Lime`,
 `Green`, `Teal`, `Cyan`, `Blue`, `Purple`, `Magenta` and `Pink`, or
-`new Color(r, g, b, "NAME")`.
+`new Color(r, g, b, "name")`.
 
 Take working memory from `arena`: `arena.AllocSpan<int>(count)`, zeroed like
 `new int[count]`. It is zero-csharp's `Arena` over the filter's buffer
@@ -126,7 +126,7 @@ memory back, with what was in it; a new name or count starts at zero
 (`out bool isNew` tells). A counter that survives saves:
 
 ```csharp
-ref int pictures = ref frame.Keep<int>("PICTURES", 1)[0];
+ref int pictures = ref frame.Keep<int>("pictures", 1)[0];
 pictures++;
 ```
 
@@ -136,7 +136,7 @@ save.
 Zero mode's rules apply, and a mistake shows on the video:
 
 - **No exceptions.** An index out of range stops VLC, as a crash would.
-- **No garbage collector.** `new` is never freed (the red HEAP line). Strings
+- **No garbage collector.** `new` is never freed (the red Heap line). Strings
   and arrays in `static readonly` fields are allocated once per kernel.
 - **No `Arena.Scratch`.** It keeps a thread-local slot that unloading the
   library doesn't give back, and VLC runs out of them after about a thousand
@@ -153,12 +153,12 @@ the bottom right is free for a webcam.
 
 1. **A color, by name.** Change `Color.Orange` to `Color.Teal` and save. The
    video turns teal, the border flashes green, and the HUD shows the save
-   time, `+250 MS AFTER SAVE` and `KERNEL 1 UNLOADED: OK`.
+   time, `250 ms after save` and `kernel 1 unloaded`.
 2. **Arena memory.** Add `Mosaic(frame, arena, 16);` before the tint. The
-   picture turns to 16-pixel blocks and ARENA shows the sums it used (84 KB at
-   720p). Change 16 to 48: fewer blocks, less arena. HEAP stays at 0 B.
+   picture turns to 16-pixel blocks and Arena shows the sums it used (84 KB at
+   720p). Change 16 to 48: fewer blocks, less arena. Heap stays at 0 B.
 3. **A broken save.** Delete a semicolon and save. The HUD says
-   `BUILD 3 FAILED: KEEPING THE LAST ONE` in red, the watcher shows the
+   `Build 3 failed, still running kernel 2` in red, the watcher shows the
    compiler error, and the video plays on. Put it back: the green flash.
 4. **Another effect.** Replace the body with `frame.Edges(arena);`, then
    `frame.Thermal(arena);` or `frame.Comic(arena);`.
@@ -169,12 +169,12 @@ the bottom right is free for a webcam.
    int[] histogram = new int[256];
    foreach (byte b in frame.Y.Row(frame.Height / 2))
        histogram[b]++;
-   frame.Label("PEAK", histogram[128]);
+   frame.Label("peak", histogram[128]);
    ```
 
-   HEAP turns red: `1.0 KB THIS FRAME, NEVER FREED`. Change the first line to
-   `Span<int> histogram = arena.AllocSpan<int>(256);` and save: ARENA shows the
-   1.0 KB and HEAP is back to 0 B. (An array that is never read may be left
+   Heap turns red: `1.0 KB this picture, never freed`. Change the first line to
+   `Span<int> histogram = arena.AllocSpan<int>(256);` and save: Arena shows the
+   1.0 KB and Heap is back to 0 B. (An array that is never read may be left
    out by the compiler, and then shows nothing.)
 6. **State through a save.** Make `Run`:
 
@@ -182,21 +182,20 @@ the bottom right is free for a webcam.
    ref int kept = ref frame.Keep<int>("PICTURES", 1)[0];
    kept++;
    s_pictures++;
-   frame.Label("KEPT", kept);
-   frame.Label("STATIC", s_pictures);
+   frame.Label("kept", kept);
+   frame.Label("static", s_pictures);
    Echo(frame, 8);
    ```
 
    with `static int s_pictures;` above it. Moving things leave trails, and the
    label counts pictures twice. Change 8 to 16 and add `frame.Tint(Color.Teal);`:
-   the trails grow longer without a break, `KEPT` goes on counting, and
-   `STATIC` starts over from 1, as every static does in a new kernel.
+   the trails grow longer without a break, `kept` goes on counting, and
+   `static` starts over from 1, as every static does in a new kernel.
 7. **Stress.** In a second terminal:
    `dotnet run --project tools/VLCLR.Live -c Release -- stress samples/Zero/Live/Kernel`
-   swaps in 200 kernels in 20 seconds, eight colors in turn. RELOADS counts to
-   200 and the memory graph stays flat: on Windows, VLC's private memory went
-   from 86.5 MB to 86.8 MB over 200 reloads, with the same handle count and one
-   kernel loaded at the end.
+   swaps in 200 kernels in 20 seconds, eight colors in turn, and VLC plays on.
+   On Windows, VLC's private memory went from 86.5 MB to 86.8 MB over 200
+   reloads, with the same handle count and one kernel loaded at the end.
 
 ## How a swap works
 

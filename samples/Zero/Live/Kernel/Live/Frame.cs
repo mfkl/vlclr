@@ -83,7 +83,7 @@ public readonly unsafe struct Frame
         return hash;
     }
 
-    // Adds to what the HUD shows this kernel doing: "TINT TEAL + MOSAIC 16".
+    // Adds to what the HUD shows this kernel doing: "tint teal + mosaic 16".
     public void Label(string text)
     {
         if (_frame->LabelLength > 0)
@@ -133,7 +133,7 @@ public readonly unsafe struct Frame
         Color.ToChroma(color, out byte u, out byte v);
         TintPlane(U, u);
         TintPlane(V, v);
-        Label("TINT", color.Name);
+        Label("tint", color.Name);
     }
 
     private static void TintPlane(Plane plane, byte target)
@@ -150,7 +150,7 @@ public readonly unsafe struct Frame
     {
         Fill(U, 128);
         Fill(V, 128);
-        Label("GRAY");
+        Label("gray");
     }
 
     public void Invert()
@@ -165,7 +165,7 @@ public readonly unsafe struct Frame
                     row[x] = (byte)(255 - row[x]);
             }
         }
-        Label("INVERT");
+        Label("invert");
     }
 
     // Brightness as a thermal camera's colours, from a 256-entry table in
@@ -210,7 +210,7 @@ public readonly unsafe struct Frame
             for (int x = 0; x < row.Length; x++)
                 row[x] = lutY[row[x]];
         }
-        Label("THERMAL");
+        Label("thermal");
     }
 
     // White outlines on black: a Sobel filter over a copy of the brightness
@@ -228,7 +228,7 @@ public readonly unsafe struct Frame
         }
         Fill(U, 128);
         Fill(V, 128);
-        Label("EDGES");
+        Label("edges");
     }
 
     // Four shades, black outlines and stronger colours.
@@ -245,7 +245,7 @@ public readonly unsafe struct Frame
         }
         Saturate(U);
         Saturate(V);
-        Label("COMIC");
+        Label("comic");
     }
 
     private static void Saturate(Plane plane)

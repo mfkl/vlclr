@@ -1,5 +1,5 @@
-// What zero_live asks Windows: loading and unloading the kernels, the clock
-// and the process's memory.
+// What zero_live asks Windows: loading and unloading the kernels, and the
+// clock.
 
 using System.Runtime.InteropServices;
 
@@ -31,40 +31,6 @@ internal static unsafe class Os
         return now;
     }
 
-    // A UTC time from Now as the local hours, minutes, seconds and milliseconds.
-    public static void LocalClock(long utc, out int hours, out int minutes, out int seconds, out int milliseconds)
-    {
-        long local;
-        SystemTime time;
-        FileTimeToLocalFileTime(&utc, &local);
-        FileTimeToSystemTime(&local, &time);
-        hours = time.Hour;
-        minutes = time.Minute;
-        seconds = time.Second;
-        milliseconds = time.Milliseconds;
-    }
-
-    // The process's private bytes: what it allocated for itself.
-    public static long PrivateBytes()
-    {
-        MemoryCounters counters;
-        counters.Size = (uint)sizeof(MemoryCounters);
-        return K32GetProcessMemoryInfo(-1, &counters, counters.Size) != 0 ? (long)counters.PrivateUsage : 0;
-    }
-
-    private struct SystemTime
-    {
-        public ushort Year, Month, DayOfWeek, Day, Hour, Minute, Second, Milliseconds;
-    }
-
-    // PROCESS_MEMORY_COUNTERS_EX
-    private struct MemoryCounters
-    {
-        public uint Size, PageFaultCount;
-        public nuint PeakWorkingSetSize, WorkingSetSize, QuotaPeakPagedPoolUsage, QuotaPagedPoolUsage,
-            QuotaPeakNonPagedPoolUsage, QuotaNonPagedPoolUsage, PagefileUsage, PeakPagefileUsage, PrivateUsage;
-    }
-
     [DllImport("kernel32")]
     private static extern int MultiByteToWideChar(uint codePage, uint flags, byte* text, int length, char* wide, int wideLength);
 
@@ -85,13 +51,4 @@ internal static unsafe class Os
 
     [DllImport("kernel32")]
     private static extern void GetSystemTimePreciseAsFileTime(long* time);
-
-    [DllImport("kernel32")]
-    private static extern int FileTimeToLocalFileTime(long* utc, long* local);
-
-    [DllImport("kernel32")]
-    private static extern int FileTimeToSystemTime(long* time, SystemTime* system);
-
-    [DllImport("kernel32")]
-    private static extern int K32GetProcessMemoryInfo(nint process, MemoryCounters* counters, uint size);
 }

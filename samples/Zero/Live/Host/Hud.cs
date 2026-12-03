@@ -1,4 +1,4 @@
-// Drawing the HUD into the picture: boxes, 5x7 text scaled up, and bars.
+// Drawing the HUD into the picture: boxes and 5x8 text scaled up.
 // Coordinates are the brightness plane's; the colour planes get the same
 // places at their own resolution.
 
@@ -33,7 +33,7 @@ internal unsafe struct Canvas
     public int Width => _y.Width;
     public int Height => _y.Height;
     public int CharWidth => (HudFont.Width + 1) * Scale;
-    public int LineHeight => (HudFont.Height + 3) * Scale;
+    public int LineHeight => (HudFont.Height + 2) * Scale;
 
     public void Fill(int x, int y, int w, int h, Yuv color)
     {
@@ -82,8 +82,6 @@ internal unsafe struct Canvas
         for (int i = 0; i < line.Length; i++)
         {
             int c = line.Chars[i];
-            if (c >= 'a' && c <= 'z')
-                c -= 32;
             if (c < HudFont.First || c > HudFont.Last)
                 c = '?';
             int glyph = (c - HudFont.First) * HudFont.Height;
@@ -97,19 +95,6 @@ internal unsafe struct Canvas
                 }
             }
             x += CharWidth;
-        }
-    }
-
-    // One bar per value, scaled to the largest: steady values give a flat top.
-    public void Bars(int x, int y, int h, long* values, int count, Yuv color)
-    {
-        long max = 1;
-        for (int i = 0; i < count; i++)
-            max = Math.Max(max, values[i]);
-        for (int i = 0; i < count; i++)
-        {
-            int bar = (int)(values[i] * h / max);
-            Fill(x + i * 2 * Scale, y + h - bar, Scale + Scale / 2, bar, color);
         }
     }
 
@@ -202,25 +187,5 @@ internal unsafe struct TextLine
             AppendFixed(bytes * 10 / (1024 * 1024), 1);
             Append(" MB");
         }
-    }
-
-    // A UTC time from Os.Now as local 14:02:11.204.
-    public void AppendClock(long utc)
-    {
-        Os.LocalClock(utc, out int h, out int m, out int s, out int ms);
-        Append2(h);
-        Append((byte)':');
-        Append2(m);
-        Append((byte)':');
-        Append2(s);
-        Append((byte)'.');
-        Append((byte)('0' + ms / 100));
-        Append2(ms % 100);
-    }
-
-    private void Append2(int value)
-    {
-        Append((byte)('0' + value / 10));
-        Append((byte)('0' + value % 10));
     }
 }
