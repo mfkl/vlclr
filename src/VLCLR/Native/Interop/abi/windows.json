@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "abi": "windows",
   "target": "x86_64-w64-windows-gnu",
-  "vlcCommit": "a446f1d592ca1421a078b4b1a1c7dcf6e6cd6138",
+  "vlcCommit": "18011914ad5bfaad5a065ff249ef0cdb6bdd89f8",
   "pointerSize": 8,
   "headers": [
     "vlc_common.h",
@@ -127210,6 +127210,28 @@
       "expression": "VLC_FOURCC ( \u0027C\u0027 , \u0027V\u0027 , \u0027P\u0027 , \u0027N\u0027 )"
     },
     {
+      "name": "VLC_CODEC_CVPX_NV16",
+      "header": "vlc_fourcc.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uInt"
+      },
+      "integer": 909203011,
+      "expression": "VLC_FOURCC ( \u0027C\u0027 , \u0027V\u0027 , \u00271\u0027 , \u00276\u0027 )"
+    },
+    {
+      "name": "VLC_CODEC_CVPX_NV24",
+      "header": "vlc_fourcc.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uInt"
+      },
+      "integer": 875714115,
+      "expression": "VLC_FOURCC ( \u0027C\u0027 , \u0027V\u0027 , \u00272\u0027 , \u00274\u0027 )"
+    },
+    {
       "name": "VLC_CODEC_CVPX_P010",
       "header": "vlc_fourcc.h",
       "kind": "integer",
@@ -127219,6 +127241,28 @@
       },
       "integer": 1347442243,
       "expression": "VLC_FOURCC ( \u0027C\u0027 , \u0027V\u0027 , \u0027P\u0027 , \u0027P\u0027 )"
+    },
+    {
+      "name": "VLC_CODEC_CVPX_P210",
+      "header": "vlc_fourcc.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uInt"
+      },
+      "integer": 1345476163,
+      "expression": "VLC_FOURCC ( \u0027C\u0027 , \u0027V\u0027 , \u00272\u0027 , \u0027P\u0027 )"
+    },
+    {
+      "name": "VLC_CODEC_CVPX_P410",
+      "header": "vlc_fourcc.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uInt"
+      },
+      "integer": 1345607235,
+      "expression": "VLC_FOURCC ( \u0027C\u0027 , \u0027V\u0027 , \u00274\u0027 , \u0027P\u0027 )"
     },
     {
       "name": "VLC_CODEC_CVPX_UYVY",
@@ -129518,6 +129562,28 @@
       },
       "integer": 909193296,
       "expression": "VLC_FOURCC ( \u0027P\u0027 , \u00270\u0027 , \u00271\u0027 , \u00276\u0027 )"
+    },
+    {
+      "name": "VLC_CODEC_P210",
+      "header": "vlc_fourcc.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uInt"
+      },
+      "integer": 808530512,
+      "expression": "VLC_FOURCC ( \u0027P\u0027 , \u00272\u0027 , \u00271\u0027 , \u00270\u0027 )"
+    },
+    {
+      "name": "VLC_CODEC_P410",
+      "header": "vlc_fourcc.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uInt"
+      },
+      "integer": 808531024,
+      "expression": "VLC_FOURCC ( \u0027P\u0027 , \u00274\u0027 , \u00271\u0027 , \u00270\u0027 )"
     },
     {
       "name": "VLC_CODEC_PAM",
