@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "abi": "windows",
   "target": "x86_64-w64-windows-gnu",
-  "vlcCommit": "18011914ad5bfaad5a065ff249ef0cdb6bdd89f8",
+  "vlcCommit": "deba775a0877f0efd1856f468bb76eb6dfc88ec5",
   "pointerSize": 8,
   "headers": [
     "vlc_common.h",
@@ -133751,12 +133751,6 @@
       "header": "vlc_config_cat.h",
       "kind": "constant",
       "reason": "does not evaluate to an integer, floating or string constant"
-    },
-    {
-      "name": "DEMUX_INIT_COMMON",
-      "header": "vlc_demux.h",
-      "kind": "constant",
-      "reason": "function-like macro"
     },
     {
       "name": "EMPTY_STR",
