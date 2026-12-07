@@ -5,9 +5,9 @@
     between the zero SDK's Sdk.props and Sdk.targets (see samples/Zero).
 
     It compiles VLCLR's generated interop, the inline ports on it
-    (InteropInline.cs), VLC's log (VlcLog.cs) and ModuleBuilder into the
-    plugin as source, and links
-    the plugin with libvlccore:
+    (InteropInline.cs), VLC's log (VlcLog.cs), ModuleBuilder and ZeroGuard,
+    which runs a plugin's callbacks inside Catch.Run, into the plugin as
+    source, and links the plugin with libvlccore:
       - win-x64: lib/libvlccore.lib, in this repository.
       - linux-x64, linux-arm64, osx-arm64: VlcCoreLibrary, the path of a VLC 4
         libvlccore.so or libvlccore.dylib (tests/VlcEndToEnd/download-vlc.sh
@@ -37,6 +37,7 @@
 
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ZeroGuard.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Native/Interop/*.g.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Native/InteropInline.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Native/VlcLog.cs" />

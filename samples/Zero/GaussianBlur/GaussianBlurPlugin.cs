@@ -57,10 +57,20 @@ public static unsafe class BlurPlugin
     private static bool IsSupportedChroma(uint chroma)
         => chroma == VlcFourcc.CodecI420 || chroma == VlcFourcc.CodecYv12 || chroma == VlcFourcc.CodecI422;
 
+    // VLC's callbacks run the filter's code inside Catch.Run: a throw is
+    // logged and refuses the filter, or passes the picture through.
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int Open(nint filterPtr)
+    private static int Open(nint filterPtr) => ZeroGuard.Open((Filter*)filterPtr, &OpenFilter, "zero_gaussianblur"u8);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static Picture* FilterVideo(Filter* filter, Picture* input)
+        => ZeroGuard.FilterVideo(filter, input, &Blur, "zero_gaussianblur"u8);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void Close(Filter* filter) => ZeroGuard.Close(filter, &CloseFilter, "zero_gaussianblur"u8);
+
+    private static int OpenFilter(Filter* filter)
     {
-        Filter* filter = (Filter*)filterPtr;
         var log = new VlcLog(&filter->Obj, "zero_gaussianblur"u8);
         uint chroma = filter->FmtIn.Video.Chroma;
         if (!IsSupportedChroma(chroma))
@@ -105,8 +115,7 @@ public static unsafe class BlurPlugin
         return 0;
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static Picture* FilterVideo(Filter* filter, Picture* input)
+    private static Picture* Blur(Filter* filter, Picture* input)
     {
         if (input == null)
             return null;
@@ -194,8 +203,7 @@ public static unsafe class BlurPlugin
         }
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void Close(Filter* filter)
+    private static void CloseFilter(Filter* filter)
     {
         State* s = (State*)filter->Sys;
         FreeBuffers(s);

@@ -55,10 +55,23 @@ public static unsafe class YadifPlugin
             .WithOpenCallback(&Open)
             .Register();
 
+    // VLC's callbacks run the filter's code inside Catch.Run: a throw is
+    // logged and refuses the filter, or passes the picture through.
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int Open(nint filterPtr)
+    private static int Open(nint filterPtr) => ZeroGuard.Open((Filter*)filterPtr, &OpenFilter, "zero_yadif"u8);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static Picture* FilterVideo(Filter* filter, Picture* input)
+        => ZeroGuard.FilterVideo(filter, input, &Deinterlace, "zero_yadif"u8);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void Flush(Filter* filter) => ZeroGuard.Flush(filter, &FlushFilter, "zero_yadif"u8);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void Close(Filter* filter) => ZeroGuard.Close(filter, &CloseFilter, "zero_yadif"u8);
+
+    private static int OpenFilter(Filter* filter)
     {
-        Filter* filter = (Filter*)filterPtr;
         var log = new VlcLog(&filter->Obj, "zero_yadif"u8);
 
         // Same checks as VLC's deinterlace filter in yadif mode: planar, one
@@ -98,8 +111,7 @@ public static unsafe class YadifPlugin
         return 0;
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static Picture* FilterVideo(Filter* filter, Picture* input)
+    private static Picture* Deinterlace(Filter* filter, Picture* input)
     {
         if (input == null)
             return null;
@@ -248,11 +260,9 @@ public static unsafe class YadifPlugin
     }
 
     // FlushDeinterlacing: the next picture is a first one again.
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void Flush(Filter* filter) => ResetHistory((State*)filter->Sys);
+    private static void FlushFilter(Filter* filter) => ResetHistory((State*)filter->Sys);
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void Close(Filter* filter)
+    private static void CloseFilter(Filter* filter)
     {
         State* s = (State*)filter->Sys;
         ResetHistory(s);

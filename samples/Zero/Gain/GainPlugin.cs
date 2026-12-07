@@ -38,10 +38,17 @@ public static unsafe class GainPlugin
             .WithOpenCallback(&Open)
             .Register();
 
+    // VLC's callbacks run the filter's code inside Catch.Run: a throw is
+    // logged and refuses the filter, or passes the block through.
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int Open(nint filterPtr)
+    private static int Open(nint filterPtr) => ZeroGuard.Open((Filter*)filterPtr, &OpenFilter, "zero_gain"u8);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static Frame* FilterAudio(Filter* filter, Frame* block)
+        => ZeroGuard.FilterAudio(filter, block, &Amplify, "zero_gain"u8);
+
+    private static int OpenFilter(Filter* filter)
     {
-        Filter* filter = (Filter*)filterPtr;
         ref AudioFormat input = ref filter->FmtIn.Audio;
         if (input.ChannelType != AudioChannelType.Bitmap || input.PhysicalChannels == 0)
             return -1;
@@ -72,8 +79,7 @@ public static unsafe class GainPlugin
         return 0;
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static Frame* FilterAudio(Filter* filter, Frame* block)
+    private static Frame* Amplify(Filter* filter, Frame* block)
     {
         if (block == null)
             return null;
