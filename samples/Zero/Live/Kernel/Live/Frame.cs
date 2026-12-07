@@ -294,11 +294,12 @@ public readonly unsafe struct Plane
     public int Width => _plane.Width;
     public int Height => _plane.Height;
 
-    // Line y's pixels.
+    // Line y's pixels. A line past the plane throws, which the HUD shows
+    // (LiveEntry runs the effect inside Catch.Run).
     public Span<byte> Row(int y)
     {
         if ((uint)y >= (uint)_plane.Height)
-            Environment.FailFast("Plane.Row: no such line");
+            throw new IndexOutOfRangeException("Plane.Row: no such line");
         return new Span<byte>(_plane.Pixels + (nint)y * _plane.Pitch, _plane.Width);
     }
 }
