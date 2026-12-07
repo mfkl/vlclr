@@ -5,7 +5,8 @@
     between the zero SDK's Sdk.props and Sdk.targets (see samples/Zero).
 
     It compiles VLCLR's generated interop, the inline ports on it
-    (InteropInline.cs) and ModuleBuilder into the plugin as source, and links
+    (InteropInline.cs), VLC's log (VlcLog.cs) and ModuleBuilder into the
+    plugin as source, and links
     the plugin with libvlccore:
       - win-x64: lib/libvlccore.lib, in this repository.
       - linux-x64, linux-arm64, osx-arm64: VlcCoreLibrary, the path of a VLC 4
@@ -38,6 +39,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Native/Interop/*.g.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Native/InteropInline.cs" />
+    <Compile Include="$(VLCLRRoot)src/VLCLR/Native/VlcLog.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Module/ModuleBuilder.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Module/VLCModuleConstants.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Module/VLCVariadic.cs" />

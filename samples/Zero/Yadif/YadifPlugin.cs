@@ -59,16 +59,28 @@ public static unsafe class YadifPlugin
     private static int Open(nint filterPtr)
     {
         Filter* filter = (Filter*)filterPtr;
+        var log = new VlcLog(&filter->Obj, "zero_yadif"u8);
 
         // Same checks as VLC's deinterlace filter in yadif mode: planar, one
         // or two bytes per sample, the same chroma out. Where VLC falls back
         // to its blend mode (packed chromas), this filter refuses.
         uint chroma = filter->FmtIn.Video.Chroma;
         ChromaDescription* description = VlcFourcc.GetChromaDescription(chroma);
-        if (description == null || description->PixelSize > 2 || description->PlaneCount != 3)
+        if (description == null || description->PixelSize > 2)
+        {
+            log.Dbg($"unsupported chroma {new ReadOnlySpan<byte>(&chroma, 4)}");
             return -1;
+        }
+        if (description->PlaneCount != 3)
+        {
+            log.Err($"yadif needs a planar chroma ({new ReadOnlySpan<byte>(&chroma, 4)})");
+            return -1;
+        }
         if (filter->FmtOut.Video.Chroma != chroma)
+        {
+            log.Err("Input and output chromas don't match"u8);
             return -1;
+        }
 
         State* s = (State*)NativeMemory.AllocZeroed((nuint)sizeof(State));
         if (s == null)
@@ -82,6 +94,7 @@ public static unsafe class YadifPlugin
         s_ops.Close = &Close;
         fixed (FilterOperations* ops = &s_ops)
             filter->Ops = ops;
+        log.Dbg("deinterlacing with yadif (Scalar)"u8);
         return 0;
     }
 
@@ -117,7 +130,9 @@ public static unsafe class YadifPlugin
             // between the previous and the current picture.
             if (!Fits(previous, current, next, output, s->PixelSize))
             {
-                // Pictures of different layouts: passed through.
+                // Pictures of different layouts: passed through, as the Native
+                // AOT plugin does when Yadif.Render throws.
+                new VlcLog(&filter->Obj, "zero_yadif"u8).Err("pictures of different layouts, passed through"u8);
                 Picture.Release(output);
                 return input;
             }
