@@ -6,6 +6,8 @@
 // on and unloads the old one. A zero library has no runtime, no GC and no
 // threads, so unloading it leaves nothing behind (Native AOT libraries can't
 // be unloaded). The HUD drawn into the picture shows what happened, and when.
+// A kernel that throws (live_run reports it) leaves the picture as it came,
+// and the HUD says what it threw.
 
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -27,6 +29,7 @@ public static unsafe class LivePlugin
     private struct State
     {
         public uint Chroma;
+        public ObjectHeader* Obj;
 
         // The kernel running, if any: kernel-Number.dll.
         public nint Module;
@@ -37,6 +40,9 @@ public static unsafe class LivePlugin
         // The highest N seen, loaded or not; the last one that failed.
         public int Seen;
         public int Failed;
+
+        // The last kernel that threw, logged once.
+        public int Threw;
 
         // The last swap: the kernel before, whether it left the process,
         // how long loading the new one took and when it first ran.
@@ -77,10 +83,21 @@ public static unsafe class LivePlugin
             .WithOpenCallback(&Open)
             .Register();
 
+    // VLC's callbacks run the filter's code inside Catch.Run (ZeroGuard): a
+    // throw in the host is logged and refuses the filter, or passes the
+    // picture through. The kernel catches its own (LiveEntry).
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int Open(nint filterPtr)
+    private static int Open(nint filterPtr) => ZeroGuard.Open((Filter*)filterPtr, &OpenFilter, "zero_live"u8);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static Picture* FilterVideo(Filter* filter, Picture* input)
+        => ZeroGuard.FilterVideo(filter, input, &RunKernel, "zero_live"u8);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void Close(Filter* filter) => ZeroGuard.Close(filter, &CloseFilter, "zero_live"u8);
+
+    private static int OpenFilter(Filter* filter)
     {
-        Filter* filter = (Filter*)filterPtr;
         uint chroma = filter->FmtIn.Video.Chroma;
         if ((chroma != VlcFourcc.CodecI420 && chroma != VlcFourcc.CodecYv12 && chroma != VlcFourcc.CodecI422)
             || filter->FmtOut.Video.Chroma != chroma)
@@ -108,6 +125,7 @@ public static unsafe class LivePlugin
             return -1;
         }
         s->Chroma = chroma;
+        s->Obj = &filter->Obj;
         filter->Sys = s;
         Update(s);
 
@@ -189,11 +207,15 @@ public static unsafe class LivePlugin
             s->Previous = oldNumber;
             s->PreviousGone = Os.IsLoaded(path) ? 0 : 1;
         }
+        var log = new VlcLog(s->Obj, "zero_live"u8);
+        if (old == 0)
+            log.Dbg($"kernel {number} loaded in {s->LoadTime / 10} us");
+        else
+            log.Dbg($"kernel {number} loaded in {s->LoadTime / 10} us, kernel {oldNumber} {(s->PreviousGone != 0 ? "unloaded" : "still loaded")}");
         return true;
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static Picture* FilterVideo(Filter* filter, Picture* input)
+    private static Picture* RunKernel(Filter* filter, Picture* input)
     {
         if (input == null)
             return null;
@@ -224,8 +246,20 @@ public static unsafe class LivePlugin
         f->ArenaBytes = 0;
         f->HeapBytes = 0;
         f->LabelLength = 0;
+        f->ErrorLength = 0;
         if (s->Run != null)
             s->Run(f);
+        // The effect threw part way through: the picture as it came in.
+        if (f->ErrorLength > 0)
+        {
+            Picture.CopyPixels(output, input);
+            if (s->Threw != s->Number)
+            {
+                s->Threw = s->Number;
+                new VlcLog(&filter->Obj, "zero_live"u8).Warn(
+                    $"kernel {s->Number} threw {new ReadOnlySpan<byte>(f->Error, f->ErrorLength)}");
+            }
+        }
 
         DrawHud(s, f);
         s->Frame++;
@@ -251,7 +285,7 @@ public static unsafe class LivePlugin
         if (flash)
             canvas.Border(4 * scale, Yuv.Green);
 
-        const int MaxLines = 7;
+        const int MaxLines = 8;
         TextLine* lines = stackalloc TextLine[MaxLines];
         Yuv* colors = stackalloc Yuv[MaxLines];
         int n = 0;
@@ -342,6 +376,14 @@ public static unsafe class LivePlugin
             colors[n++] = Yuv.Red;
         }
 
+        // Threw IndexOutOfRangeException
+        if (f->ErrorLength > 0)
+        {
+            lines[n].Append("Threw ");
+            lines[n].Append(f->Error, f->ErrorLength);
+            colors[n++] = Yuv.Red;
+        }
+
         if (f->LabelLength > 0)
         {
             lines[n].Append("> ");
@@ -363,8 +405,7 @@ public static unsafe class LivePlugin
             canvas.Text(x + pad, y + pad + i * canvas.LineHeight, ref lines[i], colors[i]);
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void Close(Filter* filter)
+    private static void CloseFilter(Filter* filter)
     {
         State* s = (State*)filter->Sys;
         if (s->Module != 0)
