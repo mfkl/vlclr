@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "abi": "darwin",
   "target": "x86_64-apple-darwin",
-  "vlcCommit": "deba775a0877f0efd1856f468bb76eb6dfc88ec5",
+  "vlcCommit": "277d9be723e2163abf03e629fa46596477a8cbee",
   "pointerSize": 8,
   "headers": [
     "vlc_common.h",
@@ -124659,6 +124659,17 @@
       },
       "integer": 768,
       "expression": "( AOUT_CHAN_MIDDLELEFT | AOUT_CHAN_MIDDLERIGHT )"
+    },
+    {
+      "name": "AOUT_CHANS_MONO",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 1,
+      "expression": "( AOUT_CHAN_CENTER )"
     },
     {
       "name": "AOUT_CHANS_REAR",
