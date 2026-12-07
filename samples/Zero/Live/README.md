@@ -194,7 +194,17 @@ the bottom right is free for a webcam.
    label counts pictures twice. Change 8 to 16 and add `frame.Tint(Color.Teal);`:
    the trails grow longer without a break, `kept` goes on counting, and
    `static` starts over from 1, as every static does in a new kernel.
-7. **Stress.** In a second terminal:
+7. **A throw.** Black out every other line, one line too far:
+
+   ```csharp
+   for (int y = 0; y <= frame.Y.Height; y += 2)
+       frame.Y.Row(y).Clear();
+   ```
+
+   The HUD says `Threw Plane.Row: no such line` in red and the video plays
+   on as it came in. Change `<=` to `<` and save: the green flash, and the
+   picture turns to scanlines.
+8. **Stress.** In a second terminal:
    `dotnet run --project tools/VLCLR.Live -c Release -- stress samples/Zero/Live/Kernel`
    swaps in 200 kernels in 20 seconds, eight colors in turn, and VLC plays on.
    On Windows, VLC's private memory went from 86.5 MB to 86.8 MB over 200
