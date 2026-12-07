@@ -2,8 +2,8 @@
 // swapped while the video plays. vlclr-live (tools/VLCLR.Live) builds each
 // save of the kernel's source into DIR\kernel-N.dll, or writes
 // DIR\kernel-N.failed when it doesn't build. Before each picture the filter
-// looks for the next N: it loads the new kernel, runs it from that picture on
-// and unloads the old one. A zero library has no runtime, no GC and no
+// looks for the newest N: it loads the new kernel, runs it from that picture
+// on and unloads the old one. A zero library has no runtime, no GC and no
 // threads, so unloading it leaves nothing behind (Native AOT libraries can't
 // be unloaded). The HUD drawn into the picture shows what happened, and when.
 
@@ -136,24 +136,21 @@ public static unsafe class LivePlugin
         path[n] = '\0';
     }
 
-    private static bool Exists(State* s, int number, bool failed)
-    {
-        char* path = stackalloc char[Os.MaxPath];
-        KernelPath(s, number, failed, path);
-        return Os.Exists(path);
-    }
-
-    // Moves to the newest build, if there's one past the last seen.
+    // Moves to the newest build, if there's one past the last seen. vlclr-live
+    // keeps only the last two builds, so the filter looks at what is in the
+    // folder rather than for the next N: a filter that missed some (paused,
+    // or opened again when the video starts over) still finds the newest.
     private static void Update(State* s)
     {
-        int next = s->Seen;
-        while (Exists(s, next + 1, false) || Exists(s, next + 1, true))
-            next++;
-        if (next == s->Seen)
+        Os.NewestKernels(s->Dir, s->DirLength, out int dll, out int failed);
+        int newest = Math.Max(dll, failed);
+        if (newest <= s->Seen)
             return;
-        s->Seen = next;
-        if (!Exists(s, next, false) || !Load(s, next))
-            s->Failed = next;
+        s->Seen = newest;
+        if (dll > s->Number && !Load(s, dll))
+            s->Failed = dll;
+        if (failed > dll)
+            s->Failed = failed;
     }
 
     private static bool Load(State* s, int number)
