@@ -3,13 +3,14 @@
 //
 //   int  live_abi()                     LiveAbi.Version
 //   void live_build(LiveBuildInfo* info) the build's number and save time
-//   void live_run(LiveFrame* frame)      edits the picture in place
+//   void live_run(LiveFrame* frame)      edits the picture in place, or
+//                                        reports what the edit threw
 
 namespace VLCLR.Live;
 
 public static class LiveAbi
 {
-    public const int Version = 2;
+    public const int Version = 3;
 }
 
 // One plane of the picture: Width bytes in each of Height lines, Pitch apart.
@@ -50,6 +51,13 @@ public unsafe struct LiveFrame
     public const int LabelSize = 48;
     public fixed byte Label[LabelSize];
     public int LabelLength;
+
+    // Set by the kernel when the effect threw part way through: the
+    // exception's message, in ASCII. The host then shows the picture as it
+    // came in.
+    public const int ErrorSize = 56;
+    public fixed byte Error[ErrorSize];
+    public int ErrorLength;
 }
 
 // The start of the kept memory: which blocks the kernels asked for, by
