@@ -17,28 +17,33 @@ it gives the same output as VLC's own filter.
 VLC plays. Each save is a new zero library that VLC swaps in on the next
 picture, and unloads the old one, which only a library with no runtime allows.
 
-Windows x64, measured against the Native AOT samples:
+Windows x64, measured against the Native AOT samples (.NET 10) with
+[`LoadBench`](../../tests/ZeroSpike/LoadBench), median of 41 cold processes
+each loading the plugin and calling `vlc_entry`:
 
 | | Size, zero | Size, Native AOT | Private memory added by loading it, zero | Native AOT |
 |---|---|---|---|---|
-| Gain | 23.0 KB | 916.5 KB | +44 KB | +1,564 KB |
-| GaussianBlur | 34.0 KB | 1,020.5 KB | +40 KB | +1,568 KB |
-| Yadif | 49.0 KB | 1,032.5 KB | +44 KB | +1,572 KB |
+| Gain | 38.5 KB | 916.5 KB | +48 KB | +1,316 KB |
+| GaussianBlur | 48.0 KB | 1,020.5 KB | +44 KB | +1,320 KB |
+| Yadif | 62.0 KB | 1,032.5 KB | +48 KB | +1,320 KB |
 
-LoadLibrary and `vlc_entry` take 264 µs for zero Gain against 1,285 µs with
-Native AOT, and 308 µs against 1,202 µs for the blur (median of 41 cold
-processes, with 0.17.0). On Linux x64 the Gain and blur plugins are 20.7 KB
-and 32.5 KB, on macOS arm64 49.3 KB and 65.7 KB (0.17.0). The blur's AVX2
-kernel runs at the same speed in both builds.
+LoadLibrary and `vlc_entry` take 312 µs for zero Gain against 1,167 µs with
+Native AOT, 336 µs against 1,126 µs for the blur and 321 µs against 1,099 µs
+for yadif (0.20.0). About 15 KB of each zero plugin is `ZeroGuard`'s
+`Catch.Run` and `VlcLog`. On Linux x64 the Gain and blur plugins were
+20.7 KB and 32.5 KB, on macOS arm64 49.3 KB and 65.7 KB, before those
+(0.17.0). The blur's AVX2 kernel runs at the same speed in both builds.
 
 ## What changes
 
 A zero plugin compiles VLCLR's generated interop
 (`src/VLCLR/Native/Interop`), the inline ports on it
-(`src/VLCLR/Native/InteropInline.cs`) and `ModuleBuilder` into itself, as
+(`src/VLCLR/Native/InteropInline.cs`), VLC's log
+([`VlcLog`](../../src/VLCLR/Native/VlcLog.cs)), `ModuleBuilder` and
+[`ZeroGuard`](../../src/VLCLR/build/zero/ZeroGuard.cs) into itself, as
 source. [`VLCLR.Zero.targets`](../../src/VLCLR/build/zero/VLCLR.Zero.targets)
-does that, and links libvlccore (and kernel32 on Windows). Everything else in VLCLR needs the .NET
-runtime, so a zero plugin does without:
+does that, and links libvlccore (and kernel32 on Windows). Everything else in
+VLCLR needs the .NET runtime, so a zero plugin does without:
 
 - **No filter base classes.** `VLCVideoFilterBase` and `VLCAudioFilterBase`
   keep the plugin object behind a `GCHandle`. A zero plugin registers with
@@ -48,10 +53,16 @@ runtime, so a zero plugin does without:
 - **No garbage collector.** Nothing allocated with `new` is ever freed. The
   blur copies its one array out to native memory when it opens, then works in
   `NativeMemory` buffers it frees on close.
-- **No exceptions.** A failed check aborts VLC. VLCLR.Filters' `Yadif` class
-  throws on pictures of different layouts, so zero Yadif checks them first and
-  passes the picture through, as the Native AOT plugin does when it catches the
-  exception.
+- **Exceptions are caught, not unwound.** The callbacks VLC calls go through
+  `ZeroGuard`, which runs the plugin's code inside Zero C#'s `Catch.Run`: a
+  throw (an index out of range, a failed cast) is logged, and Open refuses the
+  filter or the picture or block passes through, as the Native AOT base
+  classes do. Nothing between the throw and `Catch.Run` runs, no `finally` and
+  no `using`, so a callback releases its input after its last call that can
+  throw. A null dereference still crashes VLC. VLCLR.Filters' `Yadif` class
+  throws on pictures of different layouts; zero Yadif checks them first and
+  passes the picture through, as the Native AOT plugin does when it catches
+  the exception.
 - **No CPU detection at run time.** `Avx2.IsSupported` is decided when the
   plugin is built: GaussianBlur builds for x86-64-v3 (AVX2), and VLC crashes on
   a CPU without AVX2. Native AOT at its default x86-64-v2 doesn't detect AVX2
@@ -65,9 +76,11 @@ runtime, so a zero plugin does without:
   and the rest, which yadif's vector kernels are written with. Zero Yadif runs
   `YadifScalar`, and `XDeinterlace` for the first picture, both compiled
   unchanged.
-- **No `VLCLogger`.** It is on the runtime side of VLCLR, so these samples
-  log nothing: VLC's own `using video filter module "zero_gaussianblur"` line
-  shows that one opened.
+- **`VlcLog` instead of `VLCLogger`.** `VLCLogger` builds strings, on the
+  runtime side. `VlcLog` is VLC's `msg_Err`, `msg_Dbg` and the others, with the
+  message built on the stack: `log.Dbg($"gaussian distribution is {2 * dim +
+  1} pixels wide")` allocates nothing. The samples log what their Native AOT
+  versions log.
 
 The diffs below are each Native AOT sample next to its zero version.
 `git diff --no-index samples/Gain/GainPlugin.cs samples/Zero/Gain/GainPlugin.cs`
@@ -136,7 +149,7 @@ gives them again after a change.
 ```diff
 --- a/samples/Gain/GainPlugin.cs
 +++ b/samples/Zero/Gain/GainPlugin.cs
-@@ -1,34 +1,98 @@
+@@ -1,34 +1,105 @@
 -using VLCLR.Filters.Audio;
 -using VLCLR.Plugin;
 -
@@ -199,13 +212,20 @@ gives them again after a change.
 +            .Register();
  
 -    protected override bool OnOpen(VLCAudioFilterContext context)
++    // VLC's callbacks run the filter's code inside Catch.Run: a throw is
++    // logged and refuses the filter, or passes the block through.
 +    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-+    private static int Open(nint filterPtr)
++    private static int Open(nint filterPtr) => ZeroGuard.Open((Filter*)filterPtr, &OpenFilter, "zero_gain"u8);
++
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static Frame* FilterAudio(Filter* filter, Frame* block)
++        => ZeroGuard.FilterAudio(filter, block, &Amplify, "zero_gain"u8);
++
++    private static int OpenFilter(Filter* filter)
      {
 -        _gain = new VLCConfiguration(context.NativePtr).GetFloat(GainOption, DefaultGain);
 -        context.Logger.Debug($"gain multiplier sets to {_gain:0.00}x");
 -        return true;
-+        Filter* filter = (Filter*)filterPtr;
 +        ref AudioFormat input = ref filter->FmtIn.Audio;
 +        if (input.ChannelType != AudioChannelType.Bitmap || input.PhysicalChannels == 0)
 +            return -1;
@@ -232,13 +252,13 @@ gives them again after a change.
 +        s_ops.Close = &Close;
 +        fixed (FilterOperations* ops = &s_ops)
 +            filter->Ops = ops;
++        new VlcLog(&filter->Obj, "zero_gain"u8).Dbg($"gain multiplier sets to {gain:0.00}x");
 +        return 0;
      }
  
 -    protected override void ProcessAudio(in VLCAudioBlock block)
 -        => Gain.Amplify(block.Output, _gain);
-+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-+    private static Frame* FilterAudio(Filter* filter, Frame* block)
++    private static Frame* Amplify(Filter* filter, Frame* block)
 +    {
 +        if (block == null)
 +            return null;
@@ -269,7 +289,7 @@ gives them again after a change.
 ```diff
 --- a/samples/GaussianBlur/GaussianBlurPlugin.cs
 +++ b/samples/Zero/GaussianBlur/GaussianBlurPlugin.cs
-@@ -1,72 +1,192 @@
+@@ -1,72 +1,213 @@
 +// VLC's gaussianblur as a zero-mode C# plugin: no .NET runtime, no GC.
 +//
 +// The same filter as samples/GaussianBlur, around VLCLR.Filters' kernels
@@ -322,11 +342,9 @@ gives them again after a change.
 +        public fixed long Divisors[MaxPlanes];
 +        public fixed long Reciprocals[MaxPlanes];
 +    }
- 
--    private GaussianBlur? _blur;
++
 +    private static FilterOperations s_ops;
- 
--    protected override bool OnOpen(VLCFilterContext context)
++
 +    [UnmanagedCallersOnly(EntryPoint = "vlc_entry_api_version")]
 +    public static byte* ApiVersion() => CString.FromLiteral("4.0.6"u8);
 +
@@ -350,29 +368,60 @@ gives them again after a change.
 +    private static bool IsSupportedChroma(uint chroma)
 +        => chroma == VlcFourcc.CodecI420 || chroma == VlcFourcc.CodecYv12 || chroma == VlcFourcc.CodecI422;
 +
++    // VLC's callbacks run the filter's code inside Catch.Run: a throw is
++    // logged and refuses the filter, or passes the picture through.
 +    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-+    private static int Open(nint filterPtr)
++    private static int Open(nint filterPtr) => ZeroGuard.Open((Filter*)filterPtr, &OpenFilter, "zero_gaussianblur"u8);
++
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static Picture* FilterVideo(Filter* filter, Picture* input)
++        => ZeroGuard.FilterVideo(filter, input, &Blur, "zero_gaussianblur"u8);
+ 
+-    private GaussianBlur? _blur;
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static void Close(Filter* filter) => ZeroGuard.Close(filter, &CloseFilter, "zero_gaussianblur"u8);
+ 
+-    protected override bool OnOpen(VLCFilterContext context)
++    private static int OpenFilter(Filter* filter)
      {
 -        // Same checks as VLC's filter: planar YUV in, the same chroma out.
 -        uint chroma = context.InputFormat.Chroma;
 -        if (!GaussianBlur.IsSupportedChroma(chroma))
--        {
++        var log = new VlcLog(&filter->Obj, "zero_gaussianblur"u8);
++        uint chroma = filter->FmtIn.Video.Chroma;
++        if (!IsSupportedChroma(chroma))
+         {
 -            context.Logger.Error($"Unsupported input chroma ({context.ChromaString})");
 -            return false;
--        }
--        if (context.OutputFormat.Chroma != chroma)
-+        Filter* filter = (Filter*)filterPtr;
-+        uint chroma = filter->FmtIn.Video.Chroma;
-+        if (!IsSupportedChroma(chroma) || filter->FmtOut.Video.Chroma != chroma)
++            log.Err($"Unsupported input chroma ({new ReadOnlySpan<byte>(&chroma, 4)})");
 +            return -1;
-+
+         }
+-        if (context.OutputFormat.Chroma != chroma)
++        if (filter->FmtOut.Video.Chroma != chroma)
+         {
+-            context.Logger.Error("Input and output chromas don't match");
+-            return false;
++            log.Err("Input and output chromas don't match"u8);
++            return -1;
+         }
+ 
+-        float sigma = new VLCConfiguration(context.NativePtr).GetFloat(SigmaOption, DefaultSigma);
 +        float sigma = 2f;
 +        Value value;
 +        if (Var.Inherit(&filter->Obj, CString.FromLiteral("zero-gaussianblur-sigma"u8), VlcVariables.VarFloat, &value) == 0)
 +            sigma = value.Float;
-+        if (!(sigma > 0))
+         if (!(sigma > 0))
+         {
+-            context.Logger.Error("sigma must be greater than zero");
+-            return false;
++            log.Err("sigma must be greater than zero"u8);
 +            return -1;
-+
+         }
+ 
+-        // Auto picks the fastest implementation the build and the CPU support.
+-        _blur = new GaussianBlur(sigma);
+-        context.Logger.Debug($"gaussian distribution is {_blur.WindowSize} pixels wide ({_blur.Implementation})");
+-        return true;
 +        State* s = (State*)NativeMemory.AllocZeroed((nuint)sizeof(State));
 +        if (s == null)
 +            return -1;
@@ -390,34 +439,28 @@ gives them again after a change.
 +        s_ops.Close = &Close;
 +        fixed (FilterOperations* ops = &s_ops)
 +            filter->Ops = ops;
++        log.Dbg($"gaussian distribution is {2 * dim + 1} pixels wide ({(s->Simd != 0 ? "SimdMax" : "Reference")})");
 +        return 0;
 +    }
 +
-+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-+    private static Picture* FilterVideo(Filter* filter, Picture* input)
++    private static Picture* Blur(Filter* filter, Picture* input)
 +    {
 +        if (input == null)
 +            return null;
 +        Picture* output = Filter.NewPicture(filter);
 +        if (output == null)
-         {
--            context.Logger.Error("Input and output chromas don't match");
--            return false;
++        {
 +            Picture.Release(input);
 +            return null;
-         }
- 
--        float sigma = new VLCConfiguration(context.NativePtr).GetFloat(SigmaOption, DefaultSigma);
--        if (!(sigma > 0))
++        }
++
 +        State* s = (State*)filter->Sys;
 +        Plane* inPlanes = (Plane*)&input->P;
 +        Plane* outPlanes = (Plane*)&output->P;
 +        int count = Math.Min(Math.Min(input->Planes, output->Planes), MaxPlanes);
 +        Plane* luma = inPlanes;
 +        if (count > 0 && luma->VisibleLines > 0 && luma->VisiblePitch > 0)
-         {
--            context.Logger.Error("sigma must be greater than zero");
--            return false;
++        {
 +            Prepare(s, luma);
 +            for (int i = 0; i < count; i++)
 +            {
@@ -447,12 +490,8 @@ gives them again after a change.
 +                        outPlane->Pixels, outPlane->Pitch, xFactor, yFactor, s->Buffer, s->Scale, s->Distribution, s->Dim);
 +                }
 +            }
-         }
- 
--        // Auto picks the fastest implementation the build and the CPU support.
--        _blur = new GaussianBlur(sigma);
--        context.Logger.Debug($"gaussian distribution is {_blur.WindowSize} pixels wide ({_blur.Implementation})");
--        return true;
++        }
++
 +        Picture.CopyProperties(output, input);
 +        Picture.Release(input);
 +        return output;
@@ -502,8 +541,7 @@ gives them again after a change.
      }
  
 -    protected override void OnClose()
-+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-+    private static void Close(Filter* filter)
++    private static void CloseFilter(Filter* filter)
      {
 -        _blur?.Dispose();
 -        _blur = null;
@@ -520,7 +558,7 @@ gives them again after a change.
 ```diff
 --- a/samples/Yadif/YadifPlugin.cs
 +++ b/samples/Zero/Yadif/YadifPlugin.cs
-@@ -1,164 +1,257 @@
+@@ -1,164 +1,282 @@
 +// VLC's yadif deinterlacer as a zero-mode C# plugin: no .NET runtime, no GC.
 +//
 +// The same filter as samples/Yadif, around VLCLR.Filters' YadifScalar and
@@ -576,22 +614,13 @@ gives them again after a change.
 +    }
 +
 +    private static FilterOperations s_ops;
- 
--    // The last three input pictures, oldest first, held (pp_history), and
--    // their dates (meta).
--    private readonly nint[] _history = new nint[3];
--    private readonly long[] _dates = new long[3];
++
 +    [UnmanagedCallersOnly(EntryPoint = "vlc_entry_api_version")]
 +    public static byte* ApiVersion() => CString.FromLiteral("4.0.6"u8);
- 
--    // How many pictures the output is behind the input: 0 until yadif has
--    // its three pictures, then 1 (i_frame_offset).
--    private int _frameOffset;
++
 +    [UnmanagedCallersOnly(EntryPoint = "vlc_entry_copyright")]
 +    public static byte* Copyright() => CString.FromLiteral("VLCLR"u8);
- 
--    // The date of the picture being returned, for SetOutputProperties.
--    private long _outputDate;
++
 +    [UnmanagedCallersOnly(EntryPoint = "vlc_entry")]
 +    public static int Entry(nint vlcSet, nint opaque)
 +        => ModuleBuilder.Create(vlcSet, opaque)
@@ -604,11 +633,34 @@ gives them again after a change.
 +            .WithOpenCallback(&Open)
 +            .Register();
  
+-    // The last three input pictures, oldest first, held (pp_history), and
+-    // their dates (meta).
+-    private readonly nint[] _history = new nint[3];
+-    private readonly long[] _dates = new long[3];
++    // VLC's callbacks run the filter's code inside Catch.Run: a throw is
++    // logged and refuses the filter, or passes the picture through.
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static int Open(nint filterPtr) => ZeroGuard.Open((Filter*)filterPtr, &OpenFilter, "zero_yadif"u8);
+ 
+-    // How many pictures the output is behind the input: 0 until yadif has
+-    // its three pictures, then 1 (i_frame_offset).
+-    private int _frameOffset;
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static Picture* FilterVideo(Filter* filter, Picture* input)
++        => ZeroGuard.FilterVideo(filter, input, &Deinterlace, "zero_yadif"u8);
+ 
+-    // The date of the picture being returned, for SetOutputProperties.
+-    private long _outputDate;
++    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
++    private static void Flush(Filter* filter) => ZeroGuard.Flush(filter, &FlushFilter, "zero_yadif"u8);
+ 
 -    protected override bool OnOpen(VLCFilterContext context)
 +    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-+    private static int Open(nint filterPtr)
++    private static void Close(Filter* filter) => ZeroGuard.Close(filter, &CloseFilter, "zero_yadif"u8);
++
++    private static int OpenFilter(Filter* filter)
      {
-+        Filter* filter = (Filter*)filterPtr;
++        var log = new VlcLog(&filter->Obj, "zero_yadif"u8);
 +
          // Same checks as VLC's deinterlace filter in yadif mode: planar, one
          // or two bytes per sample, the same chroma out. Where VLC falls back
@@ -616,26 +668,31 @@ gives them again after a change.
 -        uint chroma = context.InputFormat.Chroma;
 -        nint description = VLCCore.FourccGetChromaDescription(chroma);
 -        if (description == 0 || ((VLCChromaDescription*)description)->PixelSize > 2)
--        {
--            context.Logger.Debug($"unsupported chroma {context.ChromaString}");
--            return false;
--        }
--        if (((VLCChromaDescription*)description)->PlaneCount != 3)
--        {
--            context.Logger.Error($"yadif needs a planar chroma ({context.ChromaString})");
--            return false;
--        }
--        if (context.OutputFormat.Chroma != chroma)
--        {
--            context.Logger.Error("Input and output chromas don't match");
--            return false;
--        }
 +        uint chroma = filter->FmtIn.Video.Chroma;
 +        ChromaDescription* description = VlcFourcc.GetChromaDescription(chroma);
-+        if (description == null || description->PixelSize > 2 || description->PlaneCount != 3)
++        if (description == null || description->PixelSize > 2)
+         {
+-            context.Logger.Debug($"unsupported chroma {context.ChromaString}");
+-            return false;
++            log.Dbg($"unsupported chroma {new ReadOnlySpan<byte>(&chroma, 4)}");
 +            return -1;
+         }
+-        if (((VLCChromaDescription*)description)->PlaneCount != 3)
++        if (description->PlaneCount != 3)
+         {
+-            context.Logger.Error($"yadif needs a planar chroma ({context.ChromaString})");
+-            return false;
++            log.Err($"yadif needs a planar chroma ({new ReadOnlySpan<byte>(&chroma, 4)})");
++            return -1;
+         }
+-        if (context.OutputFormat.Chroma != chroma)
 +        if (filter->FmtOut.Video.Chroma != chroma)
+         {
+-            context.Logger.Error("Input and output chromas don't match");
+-            return false;
++            log.Err("Input and output chromas don't match"u8);
 +            return -1;
+         }
  
 -        // Auto picks the fastest implementation the build and the CPU support
 -        // for the bit depth.
@@ -658,12 +715,12 @@ gives them again after a change.
 +        s_ops.Close = &Close;
 +        fixed (FilterOperations* ops = &s_ops)
 +            filter->Ops = ops;
++        log.Dbg("deinterlacing with yadif (Scalar)"u8);
 +        return 0;
      }
  
 -    protected override nint ProcessFrameToOutput(VLCFrame frame)
-+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-+    private static Picture* FilterVideo(Filter* filter, Picture* input)
++    private static Picture* Deinterlace(Filter* filter, Picture* input)
      {
 -        nint output = Context.NewPicture();
 -        if (output == 0)
@@ -708,21 +765,23 @@ gives them again after a change.
              // RenderYadifSingle: the first field is kept, the second rebuilt
              // between the previous and the current picture.
 -            try
--            {
--                _yadif!.Render(Planes(previous, stackalloc VLCPlane[MaxPlanes]), Planes(current, stackalloc VLCPlane[MaxPlanes]),
--                    nextPlanes, outputPlanes, field: 0, parity: 1);
--            }
--            catch
 +            if (!Fits(previous, current, next, output, s->PixelSize))
              {
+-                _yadif!.Render(Planes(previous, stackalloc VLCPlane[MaxPlanes]), Planes(current, stackalloc VLCPlane[MaxPlanes]),
+-                    nextPlanes, outputPlanes, field: 0, parity: 1);
++                // Pictures of different layouts: passed through, as the Native
++                // AOT plugin does when Yadif.Render throws.
++                new VlcLog(&filter->Obj, "zero_yadif"u8).Err("pictures of different layouts, passed through"u8);
++                Picture.Release(output);
++                return input;
+             }
+-            catch
+-            {
 -                // Pictures of different layouts: the base logs it and passes
 -                // the input through.
 -                VLCCore.PictureRelease(output);
 -                throw;
-+                // Pictures of different layouts: passed through.
-+                Picture.Release(output);
-+                return input;
-             }
+-            }
 -            _frameOffset = 1;
 -            return output;
 +            Render(previous, current, next, output, s->PixelSize, field: 0, parity: 1);
@@ -865,11 +924,9 @@ gives them again after a change.
 +    }
 +
 +    // FlushDeinterlacing: the next picture is a first one again.
-+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-+    private static void Flush(Filter* filter) => ResetHistory((State*)filter->Sys);
++    private static void FlushFilter(Filter* filter) => ResetHistory((State*)filter->Sys);
 +
-+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-+    private static void Close(Filter* filter)
++    private static void CloseFilter(Filter* filter)
 +    {
 +        State* s = (State*)filter->Sys;
 +        ResetHistory(s);
