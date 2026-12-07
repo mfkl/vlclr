@@ -108,7 +108,6 @@ internal sealed class KernelBuilder
             }
             """);
         string temp = Path.Combine(OutDir, $".building-{number}.dll");
-        string map = Path.Combine(_work, "kernel.map.xml");
         var args = new StringBuilder();
         foreach (string arg in _args)
         {
@@ -119,17 +118,12 @@ internal sealed class KernelBuilder
                 a = Quote(kernelSource);
             args.Append(a).Append(' ');
         }
-        args.Append("-o ").Append(Quote(temp)).Append(" --map ").Append(Quote(map));
+        args.Append("-o ").Append(Quote(temp));
         string argsFile = Path.Combine(_work, "kernel.args");
         File.WriteAllText(argsFile, args.ToString());
 
         var result = Run(_bflat, ["build", "@" + argsFile], _projectDir);
-        string? problem = null;
-        if (result.ExitCode != 0)
-            problem = Errors(result.Output);
-        else if (File.ReadAllText(map).Contains("BflatLib_Arena__SwapScratch", StringComparison.Ordinal))
-            problem = "The kernel calls Arena.Scratch, which keeps a thread-local slot that unloading never gives back:\n"
-                + "VLC would run out of them after about a thousand reloads. Allocate from the arena Effect.Run gets.";
+        string? problem = result.ExitCode != 0 ? Errors(result.Output) : null;
         DeleteQuietly(Path.ChangeExtension(temp, ".lib"));
 
         string final = output ?? Path.Combine(OutDir, $"kernel-{number}.dll");

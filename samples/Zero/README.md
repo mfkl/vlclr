@@ -2,7 +2,7 @@
 
 [Gain](../Gain/README.md), [GaussianBlur](../GaussianBlur/README.md) and
 [Yadif](../Yadif/README.md) again, built with
-[Zero C#](https://github.com/OnurGumus/zero-csharp) (`ZeroCSharp.Sdk` 0.17.0)
+[Zero C#](https://github.com/OnurGumus/zero-csharp) (`ZeroCSharp.Sdk` 0.20.0)
 instead of Native AOT. The plugin is C# compiled to a native library with no
 garbage collector and no runtime in it. VLC loads it like any other plugin, and
 it gives the same output as VLC's own filter.
@@ -21,15 +21,15 @@ Windows x64, measured against the Native AOT samples:
 
 | | Size, zero | Size, Native AOT | Private memory added by loading it, zero | Native AOT |
 |---|---|---|---|---|
-| Gain | 21.5 KB | 911.5 KB | +32 KB | +1,564 KB |
-| GaussianBlur | 31.5 KB | 1,015.0 KB | +28 KB | +1,564 KB |
-| Yadif | 47.0 KB | 1,028.0 KB | +36 KB | +1,576 KB |
+| Gain | 23.0 KB | 916.5 KB | +44 KB | +1,564 KB |
+| GaussianBlur | 34.0 KB | 1,020.5 KB | +40 KB | +1,568 KB |
+| Yadif | 49.0 KB | 1,032.5 KB | +44 KB | +1,572 KB |
 
 LoadLibrary and `vlc_entry` take 264 µs for zero Gain against 1,285 µs with
 Native AOT, and 308 µs against 1,202 µs for the blur (median of 41 cold
-processes). On Linux x64 the Gain and blur plugins are 20.7 KB and 32.5 KB, on
-macOS arm64 49.3 KB and 65.7 KB. The blur's AVX2 kernel runs at the same speed
-in both builds.
+processes, with 0.17.0). On Linux x64 the Gain and blur plugins are 20.7 KB
+and 32.5 KB, on macOS arm64 49.3 KB and 65.7 KB (0.17.0). The blur's AVX2
+kernel runs at the same speed in both builds.
 
 ## What changes
 
@@ -84,7 +84,7 @@ gives them again after a change.
 +<!-- samples/Gain as a zero-mode plugin: no .NET runtime in the library.
 +     See ../README.md. Build: dotnet build -c Release; the plugin is
 +     bin/Release/zero03/native/libzero_gain_plugin.dll (.so, .dylib). -->
-+<Project Sdk="ZeroCSharp.Sdk/0.17.0">
++<Project Sdk="ZeroCSharp.Sdk/0.20.0">
    <PropertyGroup>
 -    <TargetFramework>net10.0</TargetFramework>
 -    <Nullable>enable</Nullable>

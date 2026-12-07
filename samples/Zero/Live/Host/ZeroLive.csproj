@@ -2,7 +2,7 @@
      ../Kernel while the video plays. See ../README.md. Build: dotnet build
      -c Release; the plugin is bin/Release/zero03/native/libzero_live_plugin.dll.
      Windows x64 for now: it loads the kernels with LoadLibrary. -->
-<Project Sdk="ZeroCSharp.Sdk/0.17.0">
+<Project Sdk="ZeroCSharp.Sdk/0.20.0">
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <NativeLib>Shared</NativeLib>
