@@ -61,16 +61,28 @@ public static unsafe class BlurPlugin
     private static int Open(nint filterPtr)
     {
         Filter* filter = (Filter*)filterPtr;
+        var log = new VlcLog(&filter->Obj, "zero_gaussianblur"u8);
         uint chroma = filter->FmtIn.Video.Chroma;
-        if (!IsSupportedChroma(chroma) || filter->FmtOut.Video.Chroma != chroma)
+        if (!IsSupportedChroma(chroma))
+        {
+            log.Err($"Unsupported input chroma ({new ReadOnlySpan<byte>(&chroma, 4)})");
             return -1;
+        }
+        if (filter->FmtOut.Video.Chroma != chroma)
+        {
+            log.Err("Input and output chromas don't match"u8);
+            return -1;
+        }
 
         float sigma = 2f;
         Value value;
         if (Var.Inherit(&filter->Obj, CString.FromLiteral("zero-gaussianblur-sigma"u8), VlcVariables.VarFloat, &value) == 0)
             sigma = value.Float;
         if (!(sigma > 0))
+        {
+            log.Err("sigma must be greater than zero"u8);
             return -1;
+        }
 
         State* s = (State*)NativeMemory.AllocZeroed((nuint)sizeof(State));
         if (s == null)
@@ -89,6 +101,7 @@ public static unsafe class BlurPlugin
         s_ops.Close = &Close;
         fixed (FilterOperations* ops = &s_ops)
             filter->Ops = ops;
+        log.Dbg($"gaussian distribution is {2 * dim + 1} pixels wide ({(s->Simd != 0 ? "SimdMax" : "Reference")})");
         return 0;
     }
 

@@ -68,6 +68,7 @@ public static unsafe class GainPlugin
         s_ops.Close = &Close;
         fixed (FilterOperations* ops = &s_ops)
             filter->Ops = ops;
+        new VlcLog(&filter->Obj, "zero_gain"u8).Dbg($"gain multiplier sets to {gain:0.00}x");
         return 0;
     }
 
