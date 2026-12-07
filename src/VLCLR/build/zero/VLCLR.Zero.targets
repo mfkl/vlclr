@@ -13,15 +13,12 @@
         unpacks one).
     and, on win-x64, with kernel32 (bflat's kernel32.lib), which plugins
     may use too. It defines VLCLR_ZERO, and VLCLR_ZERO_WINDOWS, _LINUX,
-    _MACOS and _ARM64 by target.
-
-    VLCLRZeroShims (default true): CLong, CULong, OperatingSystem and
-    RuntimeInformation, which the interop uses and zerocore doesn't have.
-    Set it to false with a zerocore that has them.
+    _MACOS and _ARM64 by target. CLong, CULong, OperatingSystem and
+    RuntimeInformation, which the interop uses, come from zerocore (0.18.0
+    and later).
   -->
   <PropertyGroup>
     <VLCLRRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..'))</VLCLRRoot>
-    <VLCLRZeroShims Condition="'$(VLCLRZeroShims)' == ''">true</VLCLRZeroShims>
     <Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
     <!-- The zero SDK turns on C# 15's updated memory safety rules, under
          which every field of an explicit-layout struct must be marked
@@ -39,7 +36,6 @@
 
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)ZeroShims.cs" Condition="'$(VLCLRZeroShims)' == 'true'" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Native/Interop/*.g.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Native/InteropInline.cs" />
     <Compile Include="$(VLCLRRoot)src/VLCLR/Module/ModuleBuilder.cs" />

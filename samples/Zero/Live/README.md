@@ -28,8 +28,8 @@ Windows x64 for now: the filter loads kernels with `LoadLibrary`.
 
 | Part | What it is |
 |---|---|
-| [`Host/`](Host) | `libzero_live_plugin.dll`, the VLC filter `zero_live` (zero mode, 36 KB). Before each picture it looks for a newer kernel, swaps it in, runs it on a copy of the picture and draws the HUD. |
-| [`Kernel/`](Kernel) | The code you edit: `Effect.Run(Frame frame, Arena arena)` in `Kernel.cs`, built as a 17 KB zero-mode library. `Live/` has what it runs on: `Frame`, `Plane`, `Color` and the exports the filter calls. |
+| [`Host/`](Host) | `libzero_live_plugin.dll`, the VLC filter `zero_live` (zero mode, 34 KB). Before each picture it looks for a newer kernel, swaps it in, runs it on a copy of the picture and draws the HUD. |
+| [`Kernel/`](Kernel) | The code you edit: `Effect.Run(Frame frame, Arena arena)` in `Kernel.cs`, built as an 18.5 KB zero-mode library. `Live/` has what it runs on: `Frame`, `Plane`, `Color` and the exports the filter calls. |
 | [`tools/VLCLR.Live`](../../../tools/VLCLR.Live) | `vlclr-live`, a .NET tool that rebuilds the kernel on every save into `kernel-N.dll`, usually in 150 to 450 ms. |
 
 ## Running it
@@ -138,9 +138,6 @@ Zero mode's rules apply, and a mistake shows on the video:
 - **No exceptions.** An index out of range stops VLC, as a crash would.
 - **No garbage collector.** `new` is never freed (the red Heap line). Strings
   and arrays in `static readonly` fields are allocated once per kernel.
-- **No `Arena.Scratch`.** It keeps a thread-local slot that unloading the
-  library doesn't give back, and VLC runs out of them after about a thousand
-  reloads. `vlclr-live` refuses a kernel that calls it, like a build error.
 - **Statics start over** with every save: each kernel is a new library. Keep
   what must last with `frame.Keep`.
 
