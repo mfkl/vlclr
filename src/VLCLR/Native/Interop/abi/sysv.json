@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "abi": "sysv",
   "target": "x86_64-pc-linux-gnu",
-  "vlcCommit": "277d9be723e2163abf03e629fa46596477a8cbee",
+  "vlcCommit": "9254a8d770b8b4726ffacc7fe9958a322468ce00",
   "pointerSize": 8,
   "headers": [
     "vlc_common.h",
@@ -125435,6 +125435,17 @@
       "expression": "0x1"
     },
     {
+      "name": "AOUT_CHANS_1_0_1",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 4097,
+      "expression": "( AOUT_CHAN_CENTER | AOUT_CHAN_LFE )"
+    },
+    {
       "name": "AOUT_CHANS_2_0",
       "header": "vlc_es.h",
       "kind": "integer",
@@ -125468,6 +125479,17 @@
       "expression": "( AOUT_CHANS_FRONT | AOUT_CHAN_CENTER )"
     },
     {
+      "name": "AOUT_CHANS_3_0_BACK",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 22,
+      "expression": "( AOUT_CHANS_FRONT | AOUT_CHAN_REARCENTER )"
+    },
+    {
       "name": "AOUT_CHANS_3_1",
       "header": "vlc_es.h",
       "kind": "integer",
@@ -125479,6 +125501,17 @@
       "expression": "( AOUT_CHANS_3_0 | AOUT_CHAN_LFE )"
     },
     {
+      "name": "AOUT_CHANS_3_1_BACK",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 4118,
+      "expression": "( AOUT_CHANS_2_1 | AOUT_CHAN_REARCENTER )"
+    },
+    {
       "name": "AOUT_CHANS_4_0",
       "header": "vlc_es.h",
       "kind": "integer",
@@ -125488,6 +125521,17 @@
       },
       "integer": 102,
       "expression": "( AOUT_CHANS_FRONT | AOUT_CHANS_REAR )"
+    },
+    {
+      "name": "AOUT_CHANS_4_0_BACK",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 23,
+      "expression": "( AOUT_CHANS_FRONT | AOUT_CHANS_CENTER )"
     },
     {
       "name": "AOUT_CHANS_4_0_MIDDLE",
@@ -125512,15 +125556,26 @@
       "expression": "( AOUT_CHANS_4_0 | AOUT_CHAN_LFE )"
     },
     {
-      "name": "AOUT_CHANS_4_CENTER_REAR",
+      "name": "AOUT_CHANS_4_1_BACK",
       "header": "vlc_es.h",
       "kind": "integer",
       "type": {
         "kind": "builtin",
         "builtin": "int"
       },
-      "integer": 23,
-      "expression": "( AOUT_CHANS_FRONT | AOUT_CHANS_CENTER )"
+      "integer": 4119,
+      "expression": "( AOUT_CHANS_3_1 | AOUT_CHAN_REARCENTER )"
+    },
+    {
+      "name": "AOUT_CHANS_4_1_MIDDLE",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 4870,
+      "expression": "( AOUT_CHANS_4_0_MIDDLE | AOUT_CHAN_LFE )"
     },
     {
       "name": "AOUT_CHANS_5_0",
@@ -125556,6 +125611,17 @@
       "expression": "( AOUT_CHANS_5_0 | AOUT_CHAN_LFE )"
     },
     {
+      "name": "AOUT_CHANS_5_1_MIDDLE",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 4871,
+      "expression": "( AOUT_CHANS_5_0_MIDDLE | AOUT_CHAN_LFE )"
+    },
+    {
       "name": "AOUT_CHANS_6_0",
       "header": "vlc_es.h",
       "kind": "integer",
@@ -125565,6 +125631,28 @@
       },
       "integer": 870,
       "expression": "( AOUT_CHANS_4_0 | AOUT_CHANS_MIDDLE )"
+    },
+    {
+      "name": "AOUT_CHANS_6_0_BACK",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 119,
+      "expression": "( AOUT_CHANS_4_0 | AOUT_CHANS_CENTER )"
+    },
+    {
+      "name": "AOUT_CHANS_6_1_BACK",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 4215,
+      "expression": "( AOUT_CHANS_5_1 | AOUT_CHAN_REARCENTER )"
     },
     {
       "name": "AOUT_CHANS_6_1_MIDDLE",
@@ -125598,6 +125686,17 @@
       },
       "integer": 4967,
       "expression": "( AOUT_CHANS_5_1 | AOUT_CHANS_MIDDLE )"
+    },
+    {
+      "name": "AOUT_CHANS_8_0",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 887,
+      "expression": "( AOUT_CHANS_7_0 | AOUT_CHAN_REARCENTER )"
     },
     {
       "name": "AOUT_CHANS_8_1",
