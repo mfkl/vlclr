@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "abi": "sysv",
   "target": "x86_64-pc-linux-gnu",
-  "vlcCommit": "9254a8d770b8b4726ffacc7fe9958a322468ce00",
+  "vlcCommit": "87566ff59ec4c5207fc07d444068ee0d1e18f229",
   "pointerSize": 8,
   "headers": [
     "vlc_common.h",
@@ -136150,8 +136150,8 @@
         "kind": "builtin",
         "builtin": "int"
       },
-      "integer": 3,
-      "expression": "3"
+      "integer": 4,
+      "expression": "4"
     },
     {
       "name": "VOUT_SPU_CHANNEL_OSD_HSLIDER",
@@ -136174,6 +136174,17 @@
       },
       "integer": 2,
       "expression": "2"
+    },
+    {
+      "name": "VOUT_SPU_CHANNEL_VIDEO_FADE",
+      "header": "vlc_vout.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 3,
+      "expression": "3"
     },
     {
       "name": "VOUT_TITLE",
