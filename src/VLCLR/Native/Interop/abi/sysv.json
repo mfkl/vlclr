@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "abi": "sysv",
   "target": "x86_64-pc-linux-gnu",
-  "vlcCommit": "87566ff59ec4c5207fc07d444068ee0d1e18f229",
+  "vlcCommit": "9d33b3a54ca2f2ed2a79ab21a968eeb10500d175",
   "pointerSize": 8,
   "headers": [
     "vlc_common.h",
@@ -125433,6 +125433,17 @@
       },
       "integer": 1,
       "expression": "0x1"
+    },
+    {
+      "name": "AOUT_CHANMODE_KARAOKE",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "int"
+      },
+      "integer": 8,
+      "expression": "0x8"
     },
     {
       "name": "AOUT_CHANS_1_0_1",
