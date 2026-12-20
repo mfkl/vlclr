@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "abi": "sysv",
   "target": "x86_64-pc-linux-gnu",
-  "vlcCommit": "9d33b3a54ca2f2ed2a79ab21a968eeb10500d175",
+  "vlcCommit": "7f7eceeab02f7dbf5ac56de320b306f9b7260d07",
   "pointerSize": 8,
   "headers": [
     "vlc_common.h",
@@ -1044,7 +1044,7 @@
       "kind": "struct",
       "header": "vlc_aout.h",
       "isTypedefNamed": true,
-      "size": 40,
+      "size": 64,
       "alignment": 4,
       "fields": [
         {
@@ -1055,7 +1055,7 @@
               "kind": "builtin",
               "builtin": "int"
             },
-            "count": 9
+            "count": 15
           },
           "offset": 0
         },
@@ -1065,7 +1065,7 @@
             "kind": "builtin",
             "builtin": "bool"
           },
-          "offset": 36
+          "offset": 60
         }
       ]
     },
@@ -40693,8 +40693,32 @@
           "value": 8
         },
         {
-          "name": "AOUT_CHANIDX_MAX",
+          "name": "AOUT_CHANIDX_FRONT_LEFT_CENTER",
           "value": 9
+        },
+        {
+          "name": "AOUT_CHANIDX_FRONT_RIGHT_CENTER",
+          "value": 10
+        },
+        {
+          "name": "AOUT_CHANIDX_TOP_CENTER",
+          "value": 11
+        },
+        {
+          "name": "AOUT_CHANIDX_TOP_FRONT_CENTER",
+          "value": 12
+        },
+        {
+          "name": "AOUT_CHANIDX_TOP_FRONT_LEFT",
+          "value": 13
+        },
+        {
+          "name": "AOUT_CHANIDX_TOP_FRONT_RIGHT",
+          "value": 14
+        },
+        {
+          "name": "AOUT_CHANIDX_MAX",
+          "value": 15
         }
       ]
     },
@@ -49535,7 +49559,7 @@
               },
               "isConst": true
             },
-            "count": 9
+            "count": 15
           }
         },
         {
@@ -125451,7 +125475,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4097,
       "expression": "( AOUT_CHAN_CENTER | AOUT_CHAN_LFE )"
@@ -125462,7 +125486,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 6,
       "expression": "( AOUT_CHANS_FRONT )"
@@ -125473,7 +125497,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4102,
       "expression": "( AOUT_CHANS_FRONT | AOUT_CHAN_LFE )"
@@ -125484,7 +125508,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 7,
       "expression": "( AOUT_CHANS_FRONT | AOUT_CHAN_CENTER )"
@@ -125495,7 +125519,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 22,
       "expression": "( AOUT_CHANS_FRONT | AOUT_CHAN_REARCENTER )"
@@ -125506,7 +125530,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4103,
       "expression": "( AOUT_CHANS_3_0 | AOUT_CHAN_LFE )"
@@ -125517,7 +125541,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4118,
       "expression": "( AOUT_CHANS_2_1 | AOUT_CHAN_REARCENTER )"
@@ -125528,7 +125552,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 102,
       "expression": "( AOUT_CHANS_FRONT | AOUT_CHANS_REAR )"
@@ -125539,7 +125563,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 23,
       "expression": "( AOUT_CHANS_FRONT | AOUT_CHANS_CENTER )"
@@ -125550,7 +125574,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 774,
       "expression": "( AOUT_CHANS_FRONT | AOUT_CHANS_MIDDLE )"
@@ -125561,7 +125585,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4198,
       "expression": "( AOUT_CHANS_4_0 | AOUT_CHAN_LFE )"
@@ -125572,7 +125596,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4119,
       "expression": "( AOUT_CHANS_3_1 | AOUT_CHAN_REARCENTER )"
@@ -125583,7 +125607,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4870,
       "expression": "( AOUT_CHANS_4_0_MIDDLE | AOUT_CHAN_LFE )"
@@ -125594,7 +125618,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 103,
       "expression": "( AOUT_CHANS_4_0 | AOUT_CHAN_CENTER )"
@@ -125605,7 +125629,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 775,
       "expression": "( AOUT_CHANS_4_0_MIDDLE | AOUT_CHAN_CENTER )"
@@ -125616,7 +125640,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4199,
       "expression": "( AOUT_CHANS_5_0 | AOUT_CHAN_LFE )"
@@ -125627,7 +125651,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4871,
       "expression": "( AOUT_CHANS_5_0_MIDDLE | AOUT_CHAN_LFE )"
@@ -125638,7 +125662,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 870,
       "expression": "( AOUT_CHANS_4_0 | AOUT_CHANS_MIDDLE )"
@@ -125649,10 +125673,21 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 119,
       "expression": "( AOUT_CHANS_4_0 | AOUT_CHANS_CENTER )"
+    },
+    {
+      "name": "AOUT_CHANS_6_0_FRONT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 910,
+      "expression": "( AOUT_CHANS_4_0_MIDDLE | AOUT_CHANS_FRONT_CENTER )"
     },
     {
       "name": "AOUT_CHANS_6_1_BACK",
@@ -125660,10 +125695,21 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4215,
       "expression": "( AOUT_CHANS_5_1 | AOUT_CHAN_REARCENTER )"
+    },
+    {
+      "name": "AOUT_CHANS_6_1_FRONT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 5006,
+      "expression": "( AOUT_CHANS_6_0_FRONT | AOUT_CHAN_LFE )"
     },
     {
       "name": "AOUT_CHANS_6_1_MIDDLE",
@@ -125671,7 +125717,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4887,
       "expression": "( AOUT_CHANS_5_0_MIDDLE | AOUT_CHAN_REARCENTER | AOUT_CHAN_LFE )"
@@ -125682,10 +125728,21 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 871,
       "expression": "( AOUT_CHANS_6_0 | AOUT_CHAN_CENTER )"
+    },
+    {
+      "name": "AOUT_CHANS_7_0_FRONT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 911,
+      "expression": "( AOUT_CHANS_5_0_MIDDLE | AOUT_CHANS_FRONT_CENTER )"
     },
     {
       "name": "AOUT_CHANS_7_1",
@@ -125693,7 +125750,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4967,
       "expression": "( AOUT_CHANS_5_1 | AOUT_CHANS_MIDDLE )"
@@ -125704,7 +125761,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 887,
       "expression": "( AOUT_CHANS_7_0 | AOUT_CHAN_REARCENTER )"
@@ -125715,7 +125772,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4983,
       "expression": "( AOUT_CHANS_7_1 | AOUT_CHAN_REARCENTER )"
@@ -125726,7 +125783,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 17,
       "expression": "( AOUT_CHAN_CENTER | AOUT_CHAN_REARCENTER )"
@@ -125737,10 +125794,21 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 6,
       "expression": "( AOUT_CHAN_LEFT | AOUT_CHAN_RIGHT )"
+    },
+    {
+      "name": "AOUT_CHANS_FRONT_CENTER",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 136,
+      "expression": "( AOUT_CHAN_FRONT_LEFT_CENTER | AOUT_CHAN_FRONT_RIGHT_CENTER )"
     },
     {
       "name": "AOUT_CHANS_MIDDLE",
@@ -125748,7 +125816,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 768,
       "expression": "( AOUT_CHAN_MIDDLELEFT | AOUT_CHAN_MIDDLERIGHT )"
@@ -125759,7 +125827,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 1,
       "expression": "( AOUT_CHAN_CENTER )"
@@ -125770,7 +125838,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 96,
       "expression": "( AOUT_CHAN_REARLEFT | AOUT_CHAN_REARRIGHT )"
@@ -125781,7 +125849,7 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 6,
       "expression": "AOUT_CHANS_2_0"
@@ -125792,10 +125860,76 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 1,
-      "expression": "0x1"
+      "expression": "AOUT_CHAN_FRONT_CENTER"
+    },
+    {
+      "name": "AOUT_CHAN_FRONT_CENTER",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 1,
+      "expression": "( 1ULL \u003C\u003C 0 )"
+    },
+    {
+      "name": "AOUT_CHAN_FRONT_LEFT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 2,
+      "expression": "( 1ULL \u003C\u003C 1 )"
+    },
+    {
+      "name": "AOUT_CHAN_FRONT_LEFT_CENTER",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 8,
+      "expression": "( 1ULL \u003C\u003C 3 )"
+    },
+    {
+      "name": "AOUT_CHAN_FRONT_LFE_LEFT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 4096,
+      "expression": "( 1ULL \u003C\u003C 12 )"
+    },
+    {
+      "name": "AOUT_CHAN_FRONT_RIGHT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 4,
+      "expression": "( 1ULL \u003C\u003C 2 )"
+    },
+    {
+      "name": "AOUT_CHAN_FRONT_RIGHT_CENTER",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 128,
+      "expression": "( 1ULL \u003C\u003C 7 )"
     },
     {
       "name": "AOUT_CHAN_LEFT",
@@ -125803,10 +125937,10 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 2,
-      "expression": "0x2"
+      "expression": "AOUT_CHAN_FRONT_LEFT"
     },
     {
       "name": "AOUT_CHAN_LFE",
@@ -125814,10 +125948,10 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4096,
-      "expression": "0x1000"
+      "expression": "AOUT_CHAN_FRONT_LFE_LEFT"
     },
     {
       "name": "AOUT_CHAN_MAX",
@@ -125827,8 +125961,8 @@
         "kind": "builtin",
         "builtin": "int"
       },
-      "integer": 9,
-      "expression": "9"
+      "integer": 15,
+      "expression": "15"
     },
     {
       "name": "AOUT_CHAN_MIDDLELEFT",
@@ -125836,10 +125970,10 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 256,
-      "expression": "0x100"
+      "expression": "AOUT_CHAN_SIDE_LEFT"
     },
     {
       "name": "AOUT_CHAN_MIDDLERIGHT",
@@ -125847,10 +125981,10 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 512,
-      "expression": "0x200"
+      "expression": "AOUT_CHAN_SIDE_RIGHT"
     },
     {
       "name": "AOUT_CHAN_REARCENTER",
@@ -125858,10 +125992,10 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 16,
-      "expression": "0x10"
+      "expression": "( 1ULL \u003C\u003C 4 )"
     },
     {
       "name": "AOUT_CHAN_REARLEFT",
@@ -125869,10 +126003,10 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 32,
-      "expression": "0x20"
+      "expression": "( 1ULL \u003C\u003C 5 )"
     },
     {
       "name": "AOUT_CHAN_REARRIGHT",
@@ -125880,10 +126014,10 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 64,
-      "expression": "0x40"
+      "expression": "( 1ULL \u003C\u003C 6 )"
     },
     {
       "name": "AOUT_CHAN_RIGHT",
@@ -125891,10 +126025,76 @@
       "kind": "integer",
       "type": {
         "kind": "builtin",
-        "builtin": "int"
+        "builtin": "uLongLong"
       },
       "integer": 4,
-      "expression": "0x4"
+      "expression": "AOUT_CHAN_FRONT_RIGHT"
+    },
+    {
+      "name": "AOUT_CHAN_SIDE_LEFT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 256,
+      "expression": "( 1ULL \u003C\u003C 8 )"
+    },
+    {
+      "name": "AOUT_CHAN_SIDE_RIGHT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 512,
+      "expression": "( 1ULL \u003C\u003C 9 )"
+    },
+    {
+      "name": "AOUT_CHAN_TOP_CENTER",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 1024,
+      "expression": "( 1ULL \u003C\u003C 10 )"
+    },
+    {
+      "name": "AOUT_CHAN_TOP_FRONT_CENTER",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 2048,
+      "expression": "( 1ULL \u003C\u003C 11 )"
+    },
+    {
+      "name": "AOUT_CHAN_TOP_FRONT_LEFT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 8192,
+      "expression": "( 1ULL \u003C\u003C 13 )"
+    },
+    {
+      "name": "AOUT_CHAN_TOP_FRONT_RIGHT",
+      "header": "vlc_es.h",
+      "kind": "integer",
+      "type": {
+        "kind": "builtin",
+        "builtin": "uLongLong"
+      },
+      "integer": 16384,
+      "expression": "( 1ULL \u003C\u003C 14 )"
     },
     {
       "name": "AOUT_MAX_ADVANCE_TIME",
