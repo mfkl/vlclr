@@ -284,6 +284,11 @@ public static unsafe partial class VlcTls
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial Tls* SocketOpenTLS(TlsClient* crd, byte* hostname, uint port, byte* service, byte** alpn, byte** alp);
 
+    /// <summary>vlc_tls_SocketPair</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_tls_SocketPair")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int SocketPair(int family, int protocol, Tls** arg2);
+
     /// <summary>vlc_tls_Write</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_tls_Write")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

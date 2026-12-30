@@ -153,6 +153,15 @@ public unsafe partial struct Keystore
     /// <summary>p_sys</summary>
     [FieldOffset(32)] public KeystoreSys* Sys;
 
+    /// <summary>pf_store</summary>
+    [FieldOffset(40)] public delegate* unmanaged[Cdecl]<Keystore*, byte**, byte*, nuint, byte*, int> Store;
+
+    /// <summary>pf_find</summary>
+    [FieldOffset(48)] public delegate* unmanaged[Cdecl]<Keystore*, byte**, KeystoreEntry**, uint> Find;
+
+    /// <summary>pf_remove</summary>
+    [FieldOffset(56)] public delegate* unmanaged[Cdecl]<Keystore*, byte**, uint> Remove;
+
     /// <summary>Member offsets on the running platform; constants where every ABI agrees.</summary>
     public static class Offsets
     {
@@ -162,6 +171,12 @@ public unsafe partial struct Keystore
         public const int Module = 24;
         /// <summary>offsetof(vlc_keystore, p_sys)</summary>
         public const int Sys = 32;
+        /// <summary>offsetof(vlc_keystore, pf_store)</summary>
+        public const int Store = 40;
+        /// <summary>offsetof(vlc_keystore, pf_find)</summary>
+        public const int Find = 48;
+        /// <summary>offsetof(vlc_keystore, pf_remove)</summary>
+        public const int Remove = 56;
     }
 }
 
@@ -295,6 +310,11 @@ public static unsafe partial class VlcKeystore
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial Keystore* Create(ObjectHeader* p_parent);
 
+    /// <summary>vlc_keystore_find</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_keystore_find")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial uint Find(Keystore* p_keystore, byte** ppsz_values, KeystoreEntry** pp_entries);
+
     /// <summary>vlc_keystore_release</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_keystore_release")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -304,4 +324,14 @@ public static unsafe partial class VlcKeystore
     [LibraryImport("libvlccore", EntryPoint = "vlc_keystore_release_entries")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ReleaseEntries(KeystoreEntry* p_entries, uint i_count);
+
+    /// <summary>vlc_keystore_remove</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_keystore_remove")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial uint Remove(Keystore* p_keystore, byte** ppsz_values);
+
+    /// <summary>vlc_keystore_store</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_keystore_store")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int Store(Keystore* p_keystore, byte** ppsz_values, byte* p_secret, nint i_secret_len, byte* psz_label);
 }

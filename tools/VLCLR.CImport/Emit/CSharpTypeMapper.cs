@@ -101,6 +101,10 @@ internal sealed class CSharpTypeMapper(
             case TypeRefKind.Pointer:
                 return Pointer(type.Element!);
 
+            // C passes an array parameter as a pointer to its first element.
+            case TypeRefKind.Array when inSignature:
+                return Pointer(type.Element!);
+
             case TypeRefKind.Array:
                 throw new UnsupportedException("array type outside a field");
 

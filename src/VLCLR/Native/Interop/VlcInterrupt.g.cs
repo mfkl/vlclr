@@ -26,6 +26,16 @@ public static unsafe partial class VlcInterrupt
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void Destroy(Interrupt* arg0);
 
+    /// <summary>vlc_interrupt_forward_start</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_interrupt_forward_start")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ForwardStart(Interrupt* to, void** data);
+
+    /// <summary>vlc_interrupt_forward_stop</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_interrupt_forward_stop")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int ForwardStop(void** data);
+
     /// <summary>vlc_interrupt_kill</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_interrupt_kill")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

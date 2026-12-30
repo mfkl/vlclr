@@ -1651,6 +1651,7 @@ public unsafe class InteropLayoutTests
         AssertEqual(40, Offset(ref s, ref s.Fmt), "video_splitter_t.fmt offset");
         AssertEqual(192, Offset(ref s, ref s.OutputCount), "video_splitter_t.i_output offset");
         { ref var r = ref s.Output; fixed (void* p = &r) AssertEqual(200, PointerOffset(ref s, p), "video_splitter_t.p_output offset"); }
+        { ref var r = ref s.Filter; fixed (void* p = &r) AssertEqual(208, PointerOffset(ref s, p), "video_splitter_t.pf_filter offset"); }
         { ref var r = ref s.Mouse; fixed (void* p = &r) AssertEqual(216, PointerOffset(ref s, p), "video_splitter_t.mouse offset"); }
         { ref var r = ref s.Sys; fixed (void* p = &r) AssertEqual(224, PointerOffset(ref s, p), "video_splitter_t.p_sys offset"); }
     }
@@ -2218,6 +2219,9 @@ public unsafe class InteropLayoutTests
         var s = default(global::VLCLR.Native.Interop.GlInteropOps);
         AssertEqual(40, global::VLCLR.Native.Interop.GlInteropOps.SizeOf, "vlc_gl_interop_ops sizeof");
         AssertEqual(40, Unsafe.SizeOf<global::VLCLR.Native.Interop.GlInteropOps>(), "vlc_gl_interop_ops Unsafe.SizeOf");
+        { ref var r = ref s.AllocateTextures; fixed (void* p = &r) AssertEqual(0, PointerOffset(ref s, p), "vlc_gl_interop_ops.allocate_textures offset"); }
+        { ref var r = ref s.DeallocateTextures; fixed (void* p = &r) AssertEqual(8, PointerOffset(ref s, p), "vlc_gl_interop_ops.deallocate_textures offset"); }
+        { ref var r = ref s.UpdateTextures; fixed (void* p = &r) AssertEqual(16, PointerOffset(ref s, p), "vlc_gl_interop_ops.update_textures offset"); }
         { ref var r = ref s.GetTransformMatrix; fixed (void* p = &r) AssertEqual(24, PointerOffset(ref s, p), "vlc_gl_interop_ops.get_transform_matrix offset"); }
         { ref var r = ref s.Close; fixed (void* p = &r) AssertEqual(32, PointerOffset(ref s, p), "vlc_gl_interop_ops.close offset"); }
     }
@@ -2392,6 +2396,9 @@ public unsafe class InteropLayoutTests
         AssertEqual(0, Offset(ref s, ref s.Obj), "vlc_keystore.obj offset");
         { ref var r = ref s.Module; fixed (void* p = &r) AssertEqual(24, PointerOffset(ref s, p), "vlc_keystore.p_module offset"); }
         { ref var r = ref s.Sys; fixed (void* p = &r) AssertEqual(32, PointerOffset(ref s, p), "vlc_keystore.p_sys offset"); }
+        { ref var r = ref s.Store; fixed (void* p = &r) AssertEqual(40, PointerOffset(ref s, p), "vlc_keystore.pf_store offset"); }
+        { ref var r = ref s.Find; fixed (void* p = &r) AssertEqual(48, PointerOffset(ref s, p), "vlc_keystore.pf_find offset"); }
+        { ref var r = ref s.Remove; fixed (void* p = &r) AssertEqual(56, PointerOffset(ref s, p), "vlc_keystore.pf_remove offset"); }
     }
 
     [Fact]
@@ -2507,6 +2514,8 @@ public unsafe class InteropLayoutTests
         AssertEqual(32, global::VLCLR.Native.Interop.MediaTreeCallbacks.SizeOf, "vlc_media_tree_callbacks sizeof");
         AssertEqual(32, Unsafe.SizeOf<global::VLCLR.Native.Interop.MediaTreeCallbacks>(), "vlc_media_tree_callbacks Unsafe.SizeOf");
         { ref var r = ref s.OnChildrenReset; fixed (void* p = &r) AssertEqual(0, PointerOffset(ref s, p), "vlc_media_tree_callbacks.on_children_reset offset"); }
+        { ref var r = ref s.OnChildrenAdded; fixed (void* p = &r) AssertEqual(8, PointerOffset(ref s, p), "vlc_media_tree_callbacks.on_children_added offset"); }
+        { ref var r = ref s.OnChildrenRemoved; fixed (void* p = &r) AssertEqual(16, PointerOffset(ref s, p), "vlc_media_tree_callbacks.on_children_removed offset"); }
         { ref var r = ref s.OnPreparseEnd; fixed (void* p = &r) AssertEqual(24, PointerOffset(ref s, p), "vlc_media_tree_callbacks.on_preparse_end offset"); }
     }
 
@@ -3381,8 +3390,11 @@ public unsafe class InteropLayoutTests
         var s = default(global::VLCLR.Native.Interop.PlaylistCallbacks);
         AssertEqual(88, global::VLCLR.Native.Interop.PlaylistCallbacks.SizeOf, "vlc_playlist_callbacks sizeof");
         AssertEqual(88, Unsafe.SizeOf<global::VLCLR.Native.Interop.PlaylistCallbacks>(), "vlc_playlist_callbacks Unsafe.SizeOf");
+        { ref var r = ref s.OnItemsReset; fixed (void* p = &r) AssertEqual(0, PointerOffset(ref s, p), "vlc_playlist_callbacks.on_items_reset offset"); }
+        { ref var r = ref s.OnItemsAdded; fixed (void* p = &r) AssertEqual(8, PointerOffset(ref s, p), "vlc_playlist_callbacks.on_items_added offset"); }
         { ref var r = ref s.OnItemsMoved; fixed (void* p = &r) AssertEqual(16, PointerOffset(ref s, p), "vlc_playlist_callbacks.on_items_moved offset"); }
         { ref var r = ref s.OnItemsRemoved; fixed (void* p = &r) AssertEqual(24, PointerOffset(ref s, p), "vlc_playlist_callbacks.on_items_removed offset"); }
+        { ref var r = ref s.OnItemsUpdated; fixed (void* p = &r) AssertEqual(32, PointerOffset(ref s, p), "vlc_playlist_callbacks.on_items_updated offset"); }
         { ref var r = ref s.OnPlaybackRepeatChanged; fixed (void* p = &r) AssertEqual(40, PointerOffset(ref s, p), "vlc_playlist_callbacks.on_playback_repeat_changed offset"); }
         { ref var r = ref s.OnPlaybackOrderChanged; fixed (void* p = &r) AssertEqual(48, PointerOffset(ref s, p), "vlc_playlist_callbacks.on_playback_order_changed offset"); }
         { ref var r = ref s.OnCurrentIndexChanged; fixed (void* p = &r) AssertEqual(56, PointerOffset(ref s, p), "vlc_playlist_callbacks.on_current_index_changed offset"); }

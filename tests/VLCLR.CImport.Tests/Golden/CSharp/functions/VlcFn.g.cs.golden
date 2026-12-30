@@ -103,6 +103,15 @@ public enum Mode : uint
 }
 
 /// <summary>Constants and functions from the C headers.</summary>
+public static unsafe partial class VlcArr
+{
+    /// <summary>vlc_arr_Set</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_arr_Set")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void Set(Obj** objs, int* fds, delegate* unmanaged[Cdecl]<Obj**, void> cb);
+}
+
+/// <summary>Constants and functions from the C headers.</summary>
 public static unsafe partial class VlcCb
 {
     /// <summary>vlc_cb_Set</summary>

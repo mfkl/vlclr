@@ -116,6 +116,12 @@ public unsafe partial struct MediaTreeCallbacks
     /// <summary>on_children_reset</summary>
     [FieldOffset(0)] public delegate* unmanaged[Cdecl]<MediaTree*, InputItemNode*, void*, void> OnChildrenReset;
 
+    /// <summary>on_children_added</summary>
+    [FieldOffset(8)] public delegate* unmanaged[Cdecl]<MediaTree*, InputItemNode*, InputItemNode**, nuint, void*, void> OnChildrenAdded;
+
+    /// <summary>on_children_removed</summary>
+    [FieldOffset(16)] public delegate* unmanaged[Cdecl]<MediaTree*, InputItemNode*, InputItemNode**, nuint, void*, void> OnChildrenRemoved;
+
     /// <summary>on_preparse_end</summary>
     [FieldOffset(24)] public delegate* unmanaged[Cdecl]<MediaTree*, InputItemNode*, int, void*, void> OnPreparseEnd;
 
@@ -124,6 +130,10 @@ public unsafe partial struct MediaTreeCallbacks
     {
         /// <summary>offsetof(vlc_media_tree_callbacks, on_children_reset)</summary>
         public const int OnChildrenReset = 0;
+        /// <summary>offsetof(vlc_media_tree_callbacks, on_children_added)</summary>
+        public const int OnChildrenAdded = 8;
+        /// <summary>offsetof(vlc_media_tree_callbacks, on_children_removed)</summary>
+        public const int OnChildrenRemoved = 16;
         /// <summary>offsetof(vlc_media_tree_callbacks, on_preparse_end)</summary>
         public const int OnPreparseEnd = 24;
     }

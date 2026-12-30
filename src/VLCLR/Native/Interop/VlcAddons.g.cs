@@ -509,6 +509,11 @@ public unsafe partial struct AddonsManager
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void Gather(AddonsManager* arg0, byte* psz_uri);
 
+    /// <summary>addons_manager_Install</summary>
+    [LibraryImport("libvlccore", EntryPoint = "addons_manager_Install")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int Install(AddonsManager* p_manager, byte* uuid);
+
     /// <summary>addons_manager_LoadCatalog</summary>
     [LibraryImport("libvlccore", EntryPoint = "addons_manager_LoadCatalog")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -518,6 +523,11 @@ public unsafe partial struct AddonsManager
     [LibraryImport("libvlccore", EntryPoint = "addons_manager_New")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial AddonsManager* New(ObjectHeader* arg0, AddonsManagerOwner* arg1);
+
+    /// <summary>addons_manager_Remove</summary>
+    [LibraryImport("libvlccore", EntryPoint = "addons_manager_Remove")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int Remove(AddonsManager* p_manager, byte* uuid);
 }
 
 /// <summary>Constants and functions from the C headers.</summary>
