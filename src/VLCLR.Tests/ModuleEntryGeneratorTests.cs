@@ -82,6 +82,22 @@ public class ModuleEntryGeneratorTests
     }
 
     [Fact]
+    public void GeneratedAudioDecoder_RegistersOpenAndCloseWithDecodeCallbacks()
+    {
+        var generated = Generate(
+            "VLCAudioDecoderBase",
+            "protected override bool OnOpen(VLCAudioDecoderContext context) => true; protected override void Decode(System.ReadOnlySpan<byte> packet) { }");
+
+        Assert.Contains(".WithCapability(\"audio decoder\")", generated);
+        Assert.Contains(".WithDescription(\"FixturePlugin decoder\")", generated);
+        Assert.Contains(".WithSubcategory(VLCConfigSubcategory.SUBCAT_INPUT_ACODEC)", generated);
+        Assert.Contains(".WithOpenCallback(&DecoderOpen)\n            .WithCloseCallback(&DecoderClose);", generated);
+        Assert.Contains("instance.InternalOpen(decoderPtr, &DecodeCallback, &DecoderFlushCallback) == 0;", generated);
+        Assert.Contains("GetInstance(decoderPtr).InternalDecode(framePtr);", generated);
+        Assert.Contains("if (!opened)", generated);
+    }
+
+    [Fact]
     public void GeneratedConfiguration_ExposesTypedPrefixTrimmedProperties()
     {
         var generated = Generate(

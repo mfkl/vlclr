@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs the VLCLR sample plugins inside a real VLC 4 on this machine.
 #
-# Publishes GaussianBlur, Yadif, VideoOverlay, SubtitleRenderer, McpRemote and
-# Gain with Native AOT for the host, checks their VLC entry points, then runs
+# Publishes GaussianBlur, Yadif, VideoOverlay, SubtitleRenderer, McpRemote,
+# Gain and MuLaw with Native AOT for the host, checks their VLC entry points, then runs
 # generated I420 clips and WAV tones through each filter:
 #   - dotnet_gaussianblur must give the output of VLC's own gaussianblur on
 #     every frame (VLC transcodes the clip through each filter, twice),
@@ -10,6 +10,7 @@
 #     mode on every frame of an interlaced clip, the same way,
 #   - dotnet_gain must give the output of VLC's gain audio filter on every
 #     sample of a stereo and a 5.1 tone,
+#   - dotnet_mulaw must give the output of VLC's g711 decoder on every sample,
 #   - dotnet_overlay must process every frame and change the picture,
 #   - dotnet_subtitle must render the subtitles,
 #   - no video or audio filter may allocate on the managed heap per frame after its
@@ -69,7 +70,7 @@ case "$(uname -s)" in
 esac
 
 echo "== Publishing plugins"
-for sample in GaussianBlur Yadif VideoOverlay SubtitleRenderer McpRemote Gain; do
+for sample in GaussianBlur Yadif VideoOverlay SubtitleRenderer McpRemote Gain MuLaw; do
     dotnet publish "$repo/samples/$sample" -c Release -o "$work/plugins/$sample" --nologo -v quiet \
         -p:VLCLRFrameAllocationCheck=true \
         > "$work/publish-$sample.log" 2>&1 \
@@ -327,6 +328,18 @@ if [ -n "$zero" ]; then
         || fail "gain-default-zero: zero_gain's default (a float config value) did not reach VLC"
 fi
 
+echo "== Comparing the audio decoder with VLC's"
+mulaw_tone="$work/mulaw.wav"
+"$python" -I "$here/make-wav.py" "$mulaw_tone" mulaw
+transcode_audio mulaw-vlc "$mulaw_tone" "" --codec=g711
+transcode_audio mulaw-dotnet "$mulaw_tone" "" --codec=dotnet_mulaw
+expect_log mulaw-vlc 'using audio decoder module "g711"' "VLC's decoder did not open"
+expect_log mulaw-dotnet 'using audio decoder module "dotnet_mulaw"' "decoder did not open"
+status=0
+result="$("$python" -I "$here/wavdiff.py" "$work/out/mulaw-vlc.wav" "$work/out/mulaw-dotnet.wav")" || status=$?
+echo "   mulaw: $result"
+[ "$status" -eq 0 ] || fail "mulaw: dotnet_mulaw does not give the output of VLC's g711"
+
 echo "== Playing the clip"
 play original "scene"
 
@@ -348,7 +361,8 @@ expect_log blur-2-dotnet-1 'GaussianBlurPlugin: Frame allocations: none in [1-9]
 expect_log yadif-dotnet-1 'YadifPlugin: Frame allocations: none in [1-9]' "allocations were not measured"
 expect_log dotnet-overlay 'VideoOverlayFilter: Frame allocations: none in [1-9]' "allocations were not measured"
 expect_log gain-stereo-dotnet 'GainPlugin: Frame allocations: none in [1-9]' "allocations were not measured"
-# Any video or audio filter, in any run above, whose frames allocated.
+expect_log mulaw-dotnet 'MuLawDecoder: Frame allocations: none in [1-9]' "allocations were not measured"
+# Any filter or decoder, in any run above, whose frames allocated.
 while IFS= read -r line; do
     fail "${line#*\[VLCLR\] }"
 done < <(grep -ahE '\[VLCLR\] [A-Za-z0-9_]+: Frame allocations: [0-9]+ bytes' "$work"/out/*.log | grep -v ' renders ' | sort -u)

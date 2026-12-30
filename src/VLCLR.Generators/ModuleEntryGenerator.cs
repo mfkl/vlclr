@@ -30,6 +30,7 @@ public class ModuleEntryGenerator : IIncrementalGenerator
     private const string VLCTextRendererBase = "VLCLR.Plugin.VLCTextRendererBase";
     private const string VLCInterfaceBase = "VLCLR.Plugin.VLCInterfaceBase";
     private const string VLCAudioFilterBase = "VLCLR.Plugin.VLCAudioFilterBase";
+    private const string VLCAudioDecoderBase = "VLCLR.Plugin.VLCAudioDecoderBase";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -194,6 +195,11 @@ public class ModuleEntryGenerator : IIncrementalGenerator
                 filterType = FilterType.AudioFilter;
                 break;
             }
+            else if (baseTypeName == VLCAudioDecoderBase)
+            {
+                filterType = FilterType.AudioDecoder;
+                break;
+            }
             baseType = baseType.BaseType;
         }
 
@@ -205,9 +211,10 @@ public class ModuleEntryGenerator : IIncrementalGenerator
             Capability = capability ?? (filterType == FilterType.VideoFilter ? "video filter" :
                                        filterType == FilterType.TextRenderer ? "text renderer" :
                                        filterType == FilterType.Interface ? "interface" :
-                                       filterType == FilterType.AudioFilter ? "audio filter" : ""),
+                                       filterType == FilterType.AudioFilter ? "audio filter" :
+                                       filterType == FilterType.AudioDecoder ? "audio decoder" : ""),
             Score = score,
-            Description = description ?? $"{classSymbol.Name} {(filterType == FilterType.Interface ? "interface" : "filter")}",
+            Description = description ?? $"{classSymbol.Name} {(filterType == FilterType.Interface ? "interface" : filterType == FilterType.AudioDecoder ? "decoder" : "filter")}",
             FilterType = filterType,
             Shortcuts = shortcuts,
             ConfigOptions = configOptions
@@ -327,6 +334,10 @@ public class ModuleEntryGenerator : IIncrementalGenerator
         {
             sb.AppendLine("            .WithSubcategory(VLCConfigSubcategory.SUBCAT_AUDIO_AFILTER)");
         }
+        else if (info.Capability == "audio decoder")
+        {
+            sb.AppendLine("            .WithSubcategory(VLCConfigSubcategory.SUBCAT_INPUT_ACODEC)");
+        }
 
         // Generate config option calls
         foreach (var config in info.ConfigOptions)
@@ -334,11 +345,16 @@ public class ModuleEntryGenerator : IIncrementalGenerator
             GenerateConfigCall(sb, config);
         }
 
-        // Interfaces keep VLC's module close callback; filters close through their operations.
+        // Interfaces and decoders keep VLC's module close callback; filters close through their operations.
         if (info.FilterType == FilterType.Interface)
         {
             sb.AppendLine("            .WithOpenCallback(&InterfaceOpen)");
             sb.AppendLine("            .WithCloseCallback(&InterfaceClose);");
+        }
+        else if (info.FilterType == FilterType.AudioDecoder)
+        {
+            sb.AppendLine("            .WithOpenCallback(&DecoderOpen)");
+            sb.AppendLine("            .WithCloseCallback(&DecoderClose);");
         }
         else
         {
@@ -369,6 +385,10 @@ public class ModuleEntryGenerator : IIncrementalGenerator
         else if (info.FilterType == FilterType.AudioFilter)
         {
             GenerateAudioFilterCallbacks(sb, info);
+        }
+        else if (info.FilterType == FilterType.AudioDecoder)
+        {
+            GenerateAudioDecoderCallbacks(sb, info);
         }
 
         sb.AppendLine("}");
@@ -733,6 +753,68 @@ public class ModuleEntryGenerator : IIncrementalGenerator
         sb.AppendLine("    }");
     }
 
+    private static void GenerateAudioDecoderCallbacks(StringBuilder sb, ModuleInfo info)
+    {
+        sb.AppendLine("    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]");
+        sb.AppendLine("    private static unsafe int DecoderOpen(nint decoderPtr)");
+        sb.AppendLine("    {");
+        sb.AppendLine("        ref nint sys = ref DecoderSys(decoderPtr);");
+        sb.AppendLine($"        {info.ClassName}? instance = null;");
+        sb.AppendLine("        GCHandle handle = default;");
+        sb.AppendLine("        var opened = false;");
+        sb.AppendLine("        try");
+        sb.AppendLine("        {");
+        sb.AppendLine($"            instance = new {info.ClassName}();");
+        sb.AppendLine("            handle = GCHandle.Alloc(instance);");
+        sb.AppendLine("            sys = GCHandle.ToIntPtr(handle);");
+        sb.AppendLine("            opened = instance.InternalOpen(decoderPtr, &DecodeCallback, &DecoderFlushCallback) == 0;");
+        sb.AppendLine("            return opened ? 0 : -1;");
+        sb.AppendLine("        }");
+        sb.AppendLine("        catch");
+        sb.AppendLine("        {");
+        sb.AppendLine("            return -1;");
+        sb.AppendLine("        }");
+        sb.AppendLine("        finally");
+        sb.AppendLine("        {");
+        sb.AppendLine("            if (!opened)");
+        sb.AppendLine("            {");
+        sb.AppendLine("                sys = 0;");
+        sb.AppendLine("                try { instance?.Dispose(); } catch { }");
+        sb.AppendLine("                try { if (handle.IsAllocated) handle.Free(); } catch { }");
+        sb.AppendLine("            }");
+        sb.AppendLine("        }");
+        sb.AppendLine("    }");
+        sb.AppendLine();
+        sb.AppendLine("    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]");
+        sb.AppendLine("    private static int DecodeCallback(nint decoderPtr, nint framePtr)");
+        sb.AppendLine("    {");
+        sb.AppendLine("        GetInstance(decoderPtr).InternalDecode(framePtr);");
+        sb.AppendLine("        return 0;");
+        sb.AppendLine("    }");
+        sb.AppendLine();
+        sb.AppendLine("    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]");
+        sb.AppendLine("    private static void DecoderFlushCallback(nint decoderPtr) => GetInstance(decoderPtr).InternalFlush();");
+        sb.AppendLine();
+        sb.AppendLine("    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]");
+        sb.AppendLine("    private static void DecoderClose(nint decoderPtr)");
+        sb.AppendLine("    {");
+        sb.AppendLine("        ref nint sys = ref DecoderSys(decoderPtr);");
+        sb.AppendLine("        var handle = GCHandle.FromIntPtr(sys);");
+        sb.AppendLine($"        var instance = ({info.ClassName})handle.Target!;");
+        sb.AppendLine("        instance.InternalClose();");
+        sb.AppendLine("        try { instance.Dispose(); } catch { }");
+        sb.AppendLine("        sys = 0;");
+        sb.AppendLine("        handle.Free();");
+        sb.AppendLine("    }");
+        sb.AppendLine();
+        sb.AppendLine("    // The instance is in decoder->p_sys from DecoderOpen to DecoderClose.");
+        sb.AppendLine("    private static unsafe ref nint DecoderSys(nint decoderPtr)");
+        sb.AppendLine("        => ref *(nint*)&((VLCLR.Native.Interop.Decoder*)decoderPtr)->Sys;");
+        sb.AppendLine();
+        sb.AppendLine($"    private static {info.ClassName} GetInstance(nint decoderPtr)");
+        sb.AppendLine($"        => ({info.ClassName})GCHandle.FromIntPtr(DecoderSys(decoderPtr)).Target!;");
+    }
+
     private static void GenerateTextRendererCallbacks(StringBuilder sb, ModuleInfo info)
     {
         // Helper to get instance from filter->p_sys
@@ -930,6 +1012,7 @@ public class ModuleEntryGenerator : IIncrementalGenerator
         VideoFilter,
         TextRenderer,
         Interface,
-        AudioFilter
+        AudioFilter,
+        AudioDecoder
     }
 }

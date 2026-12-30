@@ -49,6 +49,7 @@ typedef SSIZE_T ssize_t;
 #include <vlc_frame.h>
 #include <vlc_picture.h>
 #include <vlc_filter.h>
+#include <vlc_codec.h>
 #include <vlc_interface.h>
 #include <vlc_playlist.h>
 #include <vlc_player.h>
@@ -273,6 +274,10 @@ PARITY_API vlc_object_t *parity_object_new(vlc_object_t *parent, const char *typ
     o->type_name = type_name;
     return &o->obj;
 }
+
+/* vlc_codec.h */
+PARITY_API int parity_decoder_UpdateAudioFormat(decoder_t *dec) { return decoder_UpdateAudioFormat(dec); }
+PARITY_API void parity_decoder_QueueAudio(decoder_t *dec, vlc_frame_t *block) { decoder_QueueAudio(dec, block); }
 
 PARITY_API void parity_object_free(vlc_object_t *obj) { free(obj); }
 
