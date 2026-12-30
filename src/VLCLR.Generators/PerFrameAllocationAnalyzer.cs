@@ -16,7 +16,7 @@ namespace VLCLR.Generators;
 /// <summary>
 /// Reports the allocations of the code that runs for each video frame or
 /// audio block: the overrides of VLCVideoFilterBase's frame methods and of
-/// VLCAudioFilterBase's ProcessAudio, methods marked
+/// VLCAudioFilterBase's ProcessAudio, VLCAudioDecoderBase's Decode, methods marked
 /// [VLCPerFrame], and the methods of the same project they call (directly or
 /// through a virtual method of the project, not through a delegate or an
 /// interface).
@@ -42,6 +42,7 @@ public sealed class PerFrameAllocationAnalyzer : DiagnosticAnalyzer
             ["VLCLR.Plugin.VLCVideoFilterBase"] =
                 ImmutableHashSet.Create("ProcessFrame", "ProcessFrameToOutput", "SetOutputProperties"),
             ["VLCLR.Plugin.VLCAudioFilterBase"] = ImmutableHashSet.Create("ProcessAudio"),
+            ["VLCLR.Plugin.VLCAudioDecoderBase"] = ImmutableHashSet.Create("Decode"),
         }.ToImmutableDictionary();
 
     private static readonly DiagnosticDescriptor Rule = new(

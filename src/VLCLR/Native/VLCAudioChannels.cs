@@ -45,6 +45,24 @@ public static class VLCAudioChannels
         TopCenter, TopFrontCenter, TopFrontLeft, TopFrontRight,
     ];
 
+    /// <summary>
+    /// VLC's usual layout for a number of channels, for a container that does
+    /// not say which they are, or 0 when there is none.
+    /// </summary>
+    public static ushort Default(int count) => count switch
+    {
+        1 => Center,
+        2 => Stereo,
+        3 => (ushort)Interop.VlcEs.AoutChans30,
+        4 => (ushort)Interop.VlcEs.AoutChans40,
+        5 => (ushort)Interop.VlcEs.AoutChans50,
+        6 => Surround51,
+        7 => (ushort)Interop.VlcEs.AoutChans70,
+        8 => (ushort)Interop.VlcEs.AoutChans71,
+        9 => (ushort)Interop.VlcEs.AoutChans81,
+        _ => 0,
+    };
+
     /// <summary>Number of channels in a mask (<c>aout_FormatNbChannels</c>).</summary>
     public static int Count(ushort mask) => BitOperations.PopCount((uint)(mask & AllChannels));
 

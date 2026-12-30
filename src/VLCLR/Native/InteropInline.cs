@@ -70,6 +70,23 @@ public unsafe partial struct Filter
     }
 }
 
+public unsafe partial struct Decoder
+{
+    /// <summary>
+    /// decoder_UpdateAudioFormat: tells VLC that fmt_out is set or changed.
+    /// Call it before <see cref="NewAudioBuffer"/>.
+    /// </summary>
+    /// <returns>0 on success.</returns>
+    public static int UpdateAudioFormat(Decoder* decoder)
+        => decoder->FmtIn->Cat == EsFormatCategory.AudioEs && decoder->Cbs->Audio.FormatUpdate != null
+            ? decoder->Cbs->Audio.FormatUpdate(decoder)
+            : -1;
+
+    /// <summary>decoder_QueueAudio: gives VLC a decoded block, which it then owns.</summary>
+    public static void QueueAudio(Decoder* decoder, Frame* block)
+        => decoder->Cbs->Audio.Queue(decoder, block);
+}
+
 public static unsafe partial class Var
 {
     /// <summary>
