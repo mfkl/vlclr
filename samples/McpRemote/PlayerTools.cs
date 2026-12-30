@@ -17,7 +17,8 @@ namespace McpRemote;
 /// no call outlives the player.
 /// </summary>
 [McpServerToolType]
-public sealed class PlayerTools(VLCPlayer player, VLCPlaylist playlist, IMomentSearch search, IHostApplicationLifetime lifetime)
+public sealed class PlayerTools(
+    VLCPlayer player, VLCPlaylist playlist, PlaylistHistory history, IMomentSearch search, IHostApplicationLifetime lifetime)
 {
     private static readonly TimeSpan ApplyTimeout = TimeSpan.FromSeconds(2);
 
@@ -120,6 +121,14 @@ public sealed class PlayerTools(VLCPlayer player, VLCPlaylist playlist, IMomentS
             $"volume: {(volume < 0 ? "no audio output" : $"{volume * 100:F0}%")}",
             PlaylistLine(),
             $"can seek: {(player.CanSeek ? "yes" : "no")}, can pause: {(player.CanPause ? "yes" : "no")}");
+    }
+
+    [McpServerTool(Name = "playlist_changes")]
+    [Description("What changed in the playlist since the last call, by you, the user or VLC: items added, removed or moved.")]
+    public string PlaylistChanges()
+    {
+        string[] changes = history.Take();
+        return changes.Length == 0 ? "Nothing changed." : string.Join('\n', changes);
     }
 
     [McpServerTool(Name = "play")]

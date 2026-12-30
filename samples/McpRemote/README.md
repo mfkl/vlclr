@@ -27,6 +27,7 @@ argue in the kitchen and play it".
 | `open` | Adds a local file or a URL to the playlist, and plays it |
 | `search` | Finds the moments of the current media that match a description, with their times |
 | `status` | State, media name, time and length, volume, position in the playlist |
+| `playlist_changes` | What was added, removed or moved in the playlist since the last call, by anyone |
 | `play` | Starts playback, or resumes it when paused |
 | `pause` | Pauses |
 | `seek` | Jumps to a time in seconds, from the start or (`relative`) from the current time |
@@ -103,5 +104,6 @@ can control VLC, and open any file or URL in it, while the interface runs.
 | `McpInterface.cs` | The interface module: options, open and close |
 | `McpServerHost.cs` | Kestrel and the MCP server, started and stopped with the interface |
 | `PlayerTools.cs` | The MCP tools |
+| `PlaylistHistory.cs` | Notes the playlist changes VLC reports (`VLCPlaylist.Changed`) |
 | `MomentSearch.cs` | The search contract, and the client for a search service |
 | `SubtitleSearch.cs` | Search in the subtitle file next to the media |

@@ -41,7 +41,8 @@ the dishes in the sink?
 We had this argument in the kitchen yesterday!
 """
 
-TOOLS = {"open", "search", "status", "play", "pause", "seek", "next", "previous", "set_volume"}
+TOOLS = {"open", "search", "status", "play", "pause", "seek", "next", "previous", "set_volume",
+         "playlist_changes"}
 
 
 def write_media(directory, amplitude):
@@ -117,6 +118,10 @@ def check(url, directory, volume):
            .startswith("There is no file"), "open of a missing file")
     expect(client.tool("open", location="tone.wav").startswith("Give an absolute path"), "open of a relative path")
     expect(client.tool("open", location=tone).startswith("Playing tone.wav"), "open did not play the tone")
+
+    changes = client.tool("playlist_changes").splitlines()
+    expect(changes == ["Added item 1.", "Item 1 is now the current one."], "playlist_changes after open")
+    expect(client.tool("playlist_changes") == "Nothing changed.", "playlist_changes with no change")
 
     status = client.tool("status")
     expect("state: playing" in status, "status after open: not playing")
