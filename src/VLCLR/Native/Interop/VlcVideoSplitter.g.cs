@@ -67,6 +67,9 @@ public unsafe partial struct VideoSplitter
     /// <summary>p_output</summary>
     [FieldOffset(200)] public VideoSplitterOutput* Output;
 
+    /// <summary>pf_filter</summary>
+    [FieldOffset(208)] public delegate* unmanaged[Cdecl]<VideoSplitter*, Picture**, Picture*, int> Filter;
+
     /// <summary>mouse</summary>
     [FieldOffset(216)] public delegate* unmanaged[Cdecl]<VideoSplitter*, int, WindowMouseEvent*, int> Mouse;
 
@@ -88,6 +91,8 @@ public unsafe partial struct VideoSplitter
         public const int OutputCount = 192;
         /// <summary>offsetof(video_splitter_t, p_output)</summary>
         public const int Output = 200;
+        /// <summary>offsetof(video_splitter_t, pf_filter)</summary>
+        public const int Filter = 208;
         /// <summary>offsetof(video_splitter_t, mouse)</summary>
         public const int Mouse = 216;
         /// <summary>offsetof(video_splitter_t, p_sys)</summary>

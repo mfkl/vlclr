@@ -111,6 +111,15 @@ public unsafe partial struct GlInteropOps
     /// <summary>Largest size of the C struct over the supported ABIs (the managed size).</summary>
     public const int MaxSizeOf = 40;
 
+    /// <summary>allocate_textures</summary>
+    [FieldOffset(0)] public delegate* unmanaged[Cdecl]<GlInterop*, uint*, int*, int*, int> AllocateTextures;
+
+    /// <summary>deallocate_textures</summary>
+    [FieldOffset(8)] public delegate* unmanaged[Cdecl]<GlInterop*, uint*, void> DeallocateTextures;
+
+    /// <summary>update_textures</summary>
+    [FieldOffset(16)] public delegate* unmanaged[Cdecl]<GlInterop*, uint*, int*, int*, Picture*, nuint*, int> UpdateTextures;
+
     /// <summary>get_transform_matrix</summary>
     [FieldOffset(24)] public delegate* unmanaged[Cdecl]<GlInterop*, float*> GetTransformMatrix;
 
@@ -120,6 +129,12 @@ public unsafe partial struct GlInteropOps
     /// <summary>Member offsets on the running platform; constants where every ABI agrees.</summary>
     public static class Offsets
     {
+        /// <summary>offsetof(vlc_gl_interop_ops, allocate_textures)</summary>
+        public const int AllocateTextures = 0;
+        /// <summary>offsetof(vlc_gl_interop_ops, deallocate_textures)</summary>
+        public const int DeallocateTextures = 8;
+        /// <summary>offsetof(vlc_gl_interop_ops, update_textures)</summary>
+        public const int UpdateTextures = 16;
         /// <summary>offsetof(vlc_gl_interop_ops, get_transform_matrix)</summary>
         public const int GetTransformMatrix = 24;
         /// <summary>offsetof(vlc_gl_interop_ops, close)</summary>

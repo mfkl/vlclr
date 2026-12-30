@@ -124,4 +124,9 @@ public static unsafe partial class VlcNetwork
     [LibraryImport("libvlccore", EntryPoint = "vlc_socket")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int VlcSocket(int pf, int type, int proto, byte nonblock);
+
+    /// <summary>vlc_socketpair</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_socketpair")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int VlcSocketpair(int pf, int type, int proto, int* fds, byte nonblock);
 }

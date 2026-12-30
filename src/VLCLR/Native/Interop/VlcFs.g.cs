@@ -57,6 +57,11 @@ public static unsafe partial class VlcFs
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int VlcMkstemp(byte* arg0);
 
+    /// <summary>vlc_pipe</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_pipe")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int VlcPipe(int* arg0);
+
     /// <summary>vlc_rename</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_rename")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

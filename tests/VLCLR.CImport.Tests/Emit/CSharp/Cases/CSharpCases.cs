@@ -273,6 +273,7 @@ internal static class CSharpCases
                 Function("vlc_str_Set", "vlc_fn.h", CVoid, ("string", Ptr(CChar)), ("default", Int), ("", Int)),
                 Function("vlc_cb_Set", "vlc_fn.h", CVoid, ("cb", FnPtr(CVoid, Ptr(CVoid))), ("opaque", Ptr(CVoid))),
                 Function("vlc_num_Mix", "vlc_fn.h", SizeT(windows), ("count", SizeT(windows)), ("l", Long), ("ul", ULong), ("ll", LongLong), ("ids", Ptr(U32))),
+                Function("vlc_arr_Set", "vlc_fn.h", CVoid, ("objs", Arr(obj, null)), ("fds", Arr(Int, 2)), ("cb", FnPtr(CVoid, Arr(obj, null)))),
                 Function("vlc_msg_Log", "vlc_fn.h", CVoid, ("obj", obj), ("format", Ptr(CChar))) with { IsVariadic = true },
                 Function("vlc_inline_Foo", "vlc_fn.h", Int) with { IsInline = true, IsExported = false },
                 Function("vlc_priv_Bar", "vlc_fn.h", Int) with { IsExported = false },

@@ -1181,6 +1181,11 @@ public static unsafe partial class VlcPlayer
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial uint SelectEsId(Player* player, EsId* es_id, PlayerSelectPolicy policy);
 
+    /// <summary>vlc_player_SelectEsIdList</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_player_SelectEsIdList")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial uint SelectEsIdList(Player* player, EsFormatCategory cat, EsId** es_id_list);
+
     /// <summary>vlc_player_SelectNextChapter</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_player_SelectNextChapter")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

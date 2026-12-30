@@ -431,6 +431,11 @@ public static unsafe partial class Aout
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ChannelReorder(void* ptr, nuint bytes, byte channels, byte* chans_table, uint fourcc);
 
+    /// <summary>aout_CheckChannelExtraction</summary>
+    [LibraryImport("libvlccore", EntryPoint = "aout_CheckChannelExtraction")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte CheckChannelExtraction(int* pi_selection, uint* pi_layout, int* pi_channels, uint* pi_order_dst, uint* pi_order_src, int i_channels);
+
     /// <summary>aout_CheckChannelReorder</summary>
     [LibraryImport("libvlccore", EntryPoint = "aout_CheckChannelReorder")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

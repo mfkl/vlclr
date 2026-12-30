@@ -20,11 +20,20 @@ public unsafe partial struct PlaylistCallbacks
     /// <summary>Largest size of the C struct over the supported ABIs (the managed size).</summary>
     public const int MaxSizeOf = 88;
 
+    /// <summary>on_items_reset</summary>
+    [FieldOffset(0)] public delegate* unmanaged[Cdecl]<Playlist*, PlaylistItem**, nuint, void*, void> OnItemsReset;
+
+    /// <summary>on_items_added</summary>
+    [FieldOffset(8)] public delegate* unmanaged[Cdecl]<Playlist*, nuint, PlaylistItem**, nuint, void*, void> OnItemsAdded;
+
     /// <summary>on_items_moved</summary>
     [FieldOffset(16)] public delegate* unmanaged[Cdecl]<Playlist*, nuint, nuint, nuint, void*, void> OnItemsMoved;
 
     /// <summary>on_items_removed</summary>
     [FieldOffset(24)] public delegate* unmanaged[Cdecl]<Playlist*, nuint, nuint, void*, void> OnItemsRemoved;
+
+    /// <summary>on_items_updated</summary>
+    [FieldOffset(32)] public delegate* unmanaged[Cdecl]<Playlist*, nuint, PlaylistItem**, nuint, void*, void> OnItemsUpdated;
 
     /// <summary>on_playback_repeat_changed</summary>
     [FieldOffset(40)] public delegate* unmanaged[Cdecl]<Playlist*, PlaylistPlaybackRepeat, void*, void> OnPlaybackRepeatChanged;
@@ -47,10 +56,16 @@ public unsafe partial struct PlaylistCallbacks
     /// <summary>Member offsets on the running platform; constants where every ABI agrees.</summary>
     public static class Offsets
     {
+        /// <summary>offsetof(vlc_playlist_callbacks, on_items_reset)</summary>
+        public const int OnItemsReset = 0;
+        /// <summary>offsetof(vlc_playlist_callbacks, on_items_added)</summary>
+        public const int OnItemsAdded = 8;
         /// <summary>offsetof(vlc_playlist_callbacks, on_items_moved)</summary>
         public const int OnItemsMoved = 16;
         /// <summary>offsetof(vlc_playlist_callbacks, on_items_removed)</summary>
         public const int OnItemsRemoved = 24;
+        /// <summary>offsetof(vlc_playlist_callbacks, on_items_updated)</summary>
+        public const int OnItemsUpdated = 32;
         /// <summary>offsetof(vlc_playlist_callbacks, on_playback_repeat_changed)</summary>
         public const int OnPlaybackRepeatChanged = 40;
         /// <summary>offsetof(vlc_playlist_callbacks, on_playback_order_changed)</summary>
@@ -289,6 +304,11 @@ public static unsafe partial class VlcPlaylist
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial nint IndexOfMedia(Playlist* playlist, InputItem* media);
 
+    /// <summary>vlc_playlist_Insert</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_playlist_Insert")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int Insert(Playlist* playlist, nuint index, InputItem** media, nuint count);
+
     /// <summary>vlc_playlist_Lock</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_playlist_Lock")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -334,6 +354,21 @@ public static unsafe partial class VlcPlaylist
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int RequestGoTo(Playlist* playlist, PlaylistItem* item, nint index_hint);
 
+    /// <summary>vlc_playlist_RequestInsert</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_playlist_RequestInsert")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int RequestInsert(Playlist* playlist, nuint index, InputItem** media, nuint count);
+
+    /// <summary>vlc_playlist_RequestMove</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_playlist_RequestMove")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int RequestMove(Playlist* playlist, PlaylistItem** items, nuint count, nuint target, nint index_hint);
+
+    /// <summary>vlc_playlist_RequestRemove</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_playlist_RequestRemove")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int RequestRemove(Playlist* playlist, PlaylistItem** items, nuint count, nint index_hint);
+
     /// <summary>vlc_playlist_Resume</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_playlist_Resume")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -358,6 +393,11 @@ public static unsafe partial class VlcPlaylist
     [LibraryImport("libvlccore", EntryPoint = "vlc_playlist_Shuffle")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void Shuffle(Playlist* playlist);
+
+    /// <summary>vlc_playlist_Sort</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_playlist_Sort")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int Sort(Playlist* playlist, PlaylistSortCriterion* criteria, nuint count);
 
     /// <summary>vlc_playlist_Start</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_playlist_Start")]
