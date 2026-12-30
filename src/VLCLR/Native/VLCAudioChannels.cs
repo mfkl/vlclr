@@ -12,21 +12,27 @@ namespace VLCLR.Native;
 /// </summary>
 public static class VLCAudioChannels
 {
-    public const ushort Left = Interop.VlcEs.AoutChanLeft;
-    public const ushort Right = Interop.VlcEs.AoutChanRight;
-    public const ushort Center = Interop.VlcEs.AoutChanCenter;
-    public const ushort MiddleLeft = Interop.VlcEs.AoutChanMiddleleft;
-    public const ushort MiddleRight = Interop.VlcEs.AoutChanMiddleright;
-    public const ushort RearLeft = Interop.VlcEs.AoutChanRearleft;
-    public const ushort RearRight = Interop.VlcEs.AoutChanRearright;
-    public const ushort RearCenter = Interop.VlcEs.AoutChanRearcenter;
-    public const ushort Lfe = Interop.VlcEs.AoutChanLfe;
+    public const ushort Left = (ushort)Interop.VlcEs.AoutChanLeft;
+    public const ushort Right = (ushort)Interop.VlcEs.AoutChanRight;
+    public const ushort Center = (ushort)Interop.VlcEs.AoutChanCenter;
+    public const ushort MiddleLeft = (ushort)Interop.VlcEs.AoutChanMiddleleft;
+    public const ushort MiddleRight = (ushort)Interop.VlcEs.AoutChanMiddleright;
+    public const ushort RearLeft = (ushort)Interop.VlcEs.AoutChanRearleft;
+    public const ushort RearRight = (ushort)Interop.VlcEs.AoutChanRearright;
+    public const ushort RearCenter = (ushort)Interop.VlcEs.AoutChanRearcenter;
+    public const ushort Lfe = (ushort)Interop.VlcEs.AoutChanLfe;
+    public const ushort FrontLeftCenter = (ushort)Interop.VlcEs.AoutChanFrontLeftCenter;
+    public const ushort FrontRightCenter = (ushort)Interop.VlcEs.AoutChanFrontRightCenter;
+    public const ushort TopCenter = (ushort)Interop.VlcEs.AoutChanTopCenter;
+    public const ushort TopFrontCenter = (ushort)Interop.VlcEs.AoutChanTopFrontCenter;
+    public const ushort TopFrontLeft = (ushort)Interop.VlcEs.AoutChanTopFrontLeft;
+    public const ushort TopFrontRight = (ushort)Interop.VlcEs.AoutChanTopFrontRight;
 
     /// <summary>AOUT_CHANS_STEREO</summary>
-    public const ushort Stereo = Interop.VlcEs.AoutChansStereo;
+    public const ushort Stereo = (ushort)Interop.VlcEs.AoutChansStereo;
 
     /// <summary>AOUT_CHANS_5_1: L R RL RR C LFE once interleaved.</summary>
-    public const ushort Surround51 = Interop.VlcEs.AoutChans51;
+    public const ushort Surround51 = (ushort)Interop.VlcEs.AoutChans51;
 
     /// <summary>
     /// The order VLC interleaves channels in (<c>pi_vlc_chan_order_wg4</c>):
@@ -34,7 +40,9 @@ public static class VLCAudioChannels
     /// </summary>
     public static ReadOnlySpan<ushort> Order =>
     [
-        Left, Right, MiddleLeft, MiddleRight, RearLeft, RearRight, RearCenter, Center, Lfe,
+        Left, Right, MiddleLeft, MiddleRight, RearLeft, RearRight, RearCenter,
+        FrontLeftCenter, FrontRightCenter, Center, Lfe,
+        TopCenter, TopFrontCenter, TopFrontLeft, TopFrontRight,
     ];
 
     /// <summary>Number of channels in a mask (<c>aout_FormatNbChannels</c>).</summary>
@@ -61,5 +69,7 @@ public static class VLCAudioChannels
     }
 
     private const int AllChannels = Left | Right | Center | MiddleLeft | MiddleRight
-        | RearLeft | RearRight | RearCenter | Lfe;
+        | RearLeft | RearRight | RearCenter | Lfe
+        | FrontLeftCenter | FrontRightCenter
+        | TopCenter | TopFrontCenter | TopFrontLeft | TopFrontRight;
 }
