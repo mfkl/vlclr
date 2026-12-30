@@ -97,6 +97,7 @@ public static class AbiMerger
         {
             TypeRefKind.Builtin => underTypedef || a.Builtin == b.Builtin,
             TypeRefKind.Pointer or TypeRefKind.Array => SameShape(a.Element!, b.Element!, underTypedef),
+            TypeRefKind.Typedef when a.IsVaList => true,
             // Same typedef name: only the target's shape matters, not how the
             // C library spells it (glibc: uint32_t -> __uint32_t -> unsigned int).
             TypeRefKind.Typedef => SameShape(a.Element!.Desugar(), b.Element!.Desugar(), underTypedef: true),

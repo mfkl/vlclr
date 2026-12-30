@@ -62,6 +62,9 @@ public unsafe partial struct Stream
     /// <summary>pf_seek</summary>
     [FieldOffset(120)] public delegate* unmanaged[Cdecl]<Stream*, ulong, int> Seek;
 
+    /// <summary>pf_control</summary>
+    [FieldOffset(128)] public delegate* unmanaged[Cdecl]<Stream*, int, void*, int> Control;
+
     /// <summary>ops</summary>
     [FieldOffset(136)] public StreamOperations* Ops;
 
@@ -99,6 +102,8 @@ public unsafe partial struct Stream
         public const int Demux = 112;
         /// <summary>offsetof(stream_t, pf_seek)</summary>
         public const int Seek = 120;
+        /// <summary>offsetof(stream_t, pf_control)</summary>
+        public const int Control = 128;
         /// <summary>offsetof(stream_t, ops)</summary>
         public const int Ops = 136;
         /// <summary>offsetof(stream_t, p_sys)</summary>
@@ -636,6 +641,11 @@ public static unsafe partial class VlcStream
     [LibraryImport("libvlccore", EntryPoint = "vlc_stream_Tell")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ulong Tell(Stream* arg0);
+
+    /// <summary>vlc_stream_vaControl</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_stream_vaControl")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int VaControl(Stream* s, int query, void* args);
 }
 
 /// <summary>Constants and functions from the C headers.</summary>

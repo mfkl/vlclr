@@ -64,6 +64,11 @@ public static unsafe partial class VlcMemstream
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int Puts(Memstream* ms, byte* str);
 
+    /// <summary>vlc_memstream_vprintf</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_memstream_vprintf")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int Vprintf(Memstream* ms, byte* fmt, void* args);
+
     /// <summary>vlc_memstream_write</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_memstream_write")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

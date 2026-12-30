@@ -176,6 +176,15 @@ public static unsafe partial class VlcTick
 }
 
 /// <summary>Constants and functions from the C headers.</summary>
+public static unsafe partial class VlcVa
+{
+    /// <summary>vlc_va_Log</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_va_Log")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void Log(byte* format, void* args, delegate* unmanaged[Cdecl]<void*, int> cb);
+}
+
+/// <summary>Constants and functions from the C headers.</summary>
 public static unsafe partial class VlcVec
 {
     /// <summary>vlc_vec_Add</summary>

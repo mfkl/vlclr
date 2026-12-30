@@ -48,6 +48,12 @@ public sealed record TypeRef
 
     public static TypeRef FunctionOf(FunctionType function) => new() { Kind = TypeRefKind.Function, Function = function };
 
+    /// <summary>
+    /// C's <c>va_list</c>: a pointer or an array of one record, depending on
+    /// the ABI, but every ABI passes it to a function as one pointer.
+    /// </summary>
+    public bool IsVaList => Kind == TypeRefKind.Typedef && Name == "va_list";
+
     /// <summary>Follows typedefs down to the first non-typedef type.</summary>
     public TypeRef Desugar()
     {

@@ -85,6 +85,10 @@ internal sealed class CSharpTypeMapper(
     {
         switch (type.Kind)
         {
+            case TypeRefKind.Typedef when type.IsVaList:
+                // Built with VLCLR.Native.VaList.
+                return inSignature ? "void*" : throw new UnsupportedException("va_list outside a signature");
+
             case TypeRefKind.Typedef:
                 if (type.Name is { } name)
                 {
@@ -134,6 +138,8 @@ internal sealed class CSharpTypeMapper(
     {
         switch (pointee.Kind)
         {
+            case TypeRefKind.Typedef when pointee.IsVaList:
+                throw new UnsupportedException("pointer to va_list");
             case TypeRefKind.Typedef:
                 if (pointee.Name is { } name && (KnownTypedefs.ContainsKey(name) || UnsupportedTypedefs.Contains(name)))
                     return Map(pointee, inSignature: false) + "*";

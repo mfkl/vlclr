@@ -44,6 +44,9 @@ public unsafe partial struct SoutAccessOut
     /// <summary>pf_write</summary>
     [FieldOffset(72)] public delegate* unmanaged[Cdecl]<SoutAccessOut*, Frame*, nint> Write;
 
+    /// <summary>pf_control</summary>
+    [FieldOffset(80)] public delegate* unmanaged[Cdecl]<SoutAccessOut*, int, void*, int> Control;
+
     /// <summary>p_cfg</summary>
     [FieldOffset(88)] public ConfigChain* Cfg;
 
@@ -66,6 +69,8 @@ public unsafe partial struct SoutAccessOut
         public const int Read = 64;
         /// <summary>offsetof(sout_access_out_t, pf_write)</summary>
         public const int Write = 72;
+        /// <summary>offsetof(sout_access_out_t, pf_control)</summary>
+        public const int Control = 80;
         /// <summary>offsetof(sout_access_out_t, p_cfg)</summary>
         public const int Cfg = 88;
     }
@@ -147,6 +152,9 @@ public unsafe partial struct SoutMux
     /// <summary>pf_mux</summary>
     [FieldOffset(72)] public delegate* unmanaged[Cdecl]<SoutMux*, int> MuxCallback;
 
+    /// <summary>pf_control</summary>
+    [FieldOffset(80)] public delegate* unmanaged[Cdecl]<SoutMux*, int, void*, int> Control;
+
     /// <summary>i_nb_inputs</summary>
     [FieldOffset(88)] public int NbInputs;
 
@@ -184,6 +192,8 @@ public unsafe partial struct SoutMux
         public const int Delstream = 64;
         /// <summary>offsetof(sout_mux_t, pf_mux)</summary>
         public const int MuxCallback = 72;
+        /// <summary>offsetof(sout_mux_t, pf_control)</summary>
+        public const int Control = 80;
         /// <summary>offsetof(sout_mux_t, i_nb_inputs)</summary>
         public const int NbInputs = 88;
         /// <summary>offsetof(sout_mux_t, pp_inputs)</summary>
@@ -221,6 +231,9 @@ public unsafe partial struct SoutStreamOperations
     /// <summary>send</summary>
     [FieldOffset(16)] public delegate* unmanaged[Cdecl]<SoutStream*, void*, Frame*, int> Send;
 
+    /// <summary>control</summary>
+    [FieldOffset(24)] public delegate* unmanaged[Cdecl]<SoutStream*, int, void*, int> Control;
+
     /// <summary>flush</summary>
     [FieldOffset(32)] public delegate* unmanaged[Cdecl]<SoutStream*, void*, void> Flush;
 
@@ -239,6 +252,8 @@ public unsafe partial struct SoutStreamOperations
         public const int Del = 8;
         /// <summary>offsetof(sout_stream_operations, send)</summary>
         public const int Send = 16;
+        /// <summary>offsetof(sout_stream_operations, control)</summary>
+        public const int Control = 24;
         /// <summary>offsetof(sout_stream_operations, flush)</summary>
         public const int Flush = 32;
         /// <summary>offsetof(sout_stream_operations, set_pcr)</summary>
@@ -445,6 +460,11 @@ public static unsafe partial class Sout
     [LibraryImport("libvlccore", EntryPoint = "sout_StreamChainNew")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial SoutStream* StreamChainNew(ObjectHeader* parent, byte* psz_chain, SoutStream* p_next);
+
+    /// <summary>sout_StreamControlVa</summary>
+    [LibraryImport("libvlccore", EntryPoint = "sout_StreamControlVa")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int StreamControlVa(SoutStream* arg0, int i_query, void* args);
 
     /// <summary>sout_StreamFlush</summary>
     [LibraryImport("libvlccore", EntryPoint = "sout_StreamFlush")]
