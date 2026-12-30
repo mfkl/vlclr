@@ -209,7 +209,7 @@ public static unsafe partial class Demux
 }
 
 /// <summary>Constants and functions from the C headers.</summary>
-public static partial class VlcDemux
+public static unsafe partial class VlcDemux
 {
     /// <summary>INPUT_UPDATE_META</summary>
     public const int InputUpdateMeta = 64;
@@ -234,11 +234,26 @@ public static partial class VlcDemux
 
     /// <summary>VLC_DEMUXER_SUCCESS</summary>
     public const int DemuxerSuccess = 1;
+
+    /// <summary>demux_vaControl</summary>
+    [LibraryImport("libvlccore", EntryPoint = "demux_vaControl")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int DemuxVaControl(Stream* p_demux, int i_query, void* args);
+
+    /// <summary>demux_vaControlHelper</summary>
+    [LibraryImport("libvlccore", EntryPoint = "demux_vaControlHelper")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int DemuxVaControlHelper(Stream* arg0, long i_start, long i_end, long i_bitrate, int i_align, int i_query, void* args);
 }
 
 /// <summary>Constants and functions from the C headers.</summary>
 public static unsafe partial class VlcDemuxChained
 {
+    /// <summary>vlc_demux_chained_ControlVa</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_demux_chained_ControlVa")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int ControlVa(DemuxChained* demux, int query, void* args);
+
     /// <summary>vlc_demux_chained_Delete</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_demux_chained_Delete")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

@@ -53,6 +53,15 @@ public unsafe partial struct MedialibraryModule
     /// <summary>p_sys</summary>
     [FieldOffset(32)] public void* Sys;
 
+    /// <summary>pf_control</summary>
+    [FieldOffset(40)] public delegate* unmanaged[Cdecl]<MedialibraryModule*, int, void*, int> Control;
+
+    /// <summary>pf_list</summary>
+    [FieldOffset(48)] public delegate* unmanaged[Cdecl]<MedialibraryModule*, int, MlQueryParams*, void*, int> List;
+
+    /// <summary>pf_get</summary>
+    [FieldOffset(56)] public delegate* unmanaged[Cdecl]<MedialibraryModule*, int, void*, void*> Get;
+
     /// <summary>cbs</summary>
     [FieldOffset(64)] public MedialibraryCallbacks* Cbs;
 
@@ -65,6 +74,12 @@ public unsafe partial struct MedialibraryModule
         public const int Module = 24;
         /// <summary>offsetof(vlc_medialibrary_module_t, p_sys)</summary>
         public const int Sys = 32;
+        /// <summary>offsetof(vlc_medialibrary_module_t, pf_control)</summary>
+        public const int Control = 40;
+        /// <summary>offsetof(vlc_medialibrary_module_t, pf_list)</summary>
+        public const int List = 48;
+        /// <summary>offsetof(vlc_medialibrary_module_t, pf_get)</summary>
+        public const int Get = 56;
         /// <summary>offsetof(vlc_medialibrary_module_t, cbs)</summary>
         public const int Cbs = 64;
     }

@@ -103,12 +103,17 @@ public unsafe partial struct LoggerOperations
     /// <summary>Largest size of the C struct over the supported ABIs (the managed size).</summary>
     public const int MaxSizeOf = 16;
 
+    /// <summary>log</summary>
+    [FieldOffset(0)] public delegate* unmanaged[Cdecl]<void*, int, Log*, byte*, void*, void> Log;
+
     /// <summary>destroy</summary>
     [FieldOffset(8)] public delegate* unmanaged[Cdecl]<void*, void> Destroy;
 
     /// <summary>Member offsets on the running platform; constants where every ABI agrees.</summary>
     public static class Offsets
     {
+        /// <summary>offsetof(vlc_logger_operations, log)</summary>
+        public const int Log = 0;
         /// <summary>offsetof(vlc_logger_operations, destroy)</summary>
         public const int Destroy = 8;
     }
@@ -147,6 +152,11 @@ public static unsafe partial class Vlc
 /// <summary>Constants and functions from the C headers.</summary>
 public static unsafe partial class VlcMessages
 {
+    /// <summary>vlc_object_vaLog</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_object_vaLog")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void VlcObjectVaLog(ObjectHeader* obj, int prio, byte* module, byte* file, uint line, byte* func, byte* format, void* ap);
+
     /// <summary>vlc_strerror</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_strerror")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -156,4 +166,9 @@ public static unsafe partial class VlcMessages
     [LibraryImport("libvlccore", EntryPoint = "vlc_strerror_c")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte* VlcStrerrorC(int arg0);
+
+    /// <summary>vlc_vaLog</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_vaLog")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void VlcVaLog(Logger** logger, int prio, byte* type, byte* module, byte* file, uint line, byte* func, byte* format, void* ap);
 }

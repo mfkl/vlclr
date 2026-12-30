@@ -132,6 +132,9 @@ public unsafe partial struct ServicesDiscovery
     /// <summary>description</summary>
     [FieldOffset(48)] public byte* Description;
 
+    /// <summary>pf_control</summary>
+    [FieldOffset(56)] public delegate* unmanaged[Cdecl]<ServicesDiscovery*, int, void*, int> Control;
+
     /// <summary>p_sys</summary>
     [FieldOffset(64)] public void* Sys;
 
@@ -151,6 +154,8 @@ public unsafe partial struct ServicesDiscovery
         public const int Cfg = 40;
         /// <summary>offsetof(services_discovery_t, description)</summary>
         public const int Description = 48;
+        /// <summary>offsetof(services_discovery_t, pf_control)</summary>
+        public const int Control = 56;
         /// <summary>offsetof(services_discovery_t, p_sys)</summary>
         public const int Sys = 64;
         /// <summary>offsetof(services_discovery_t, owner)</summary>

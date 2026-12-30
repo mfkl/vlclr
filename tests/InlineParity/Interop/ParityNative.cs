@@ -123,6 +123,8 @@ internal static unsafe partial class ParityNative
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern int parity_decoder_UpdateAudioFormat(nint decoder);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void parity_decoder_QueueAudio(nint decoder, nint block);
+
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void parity_read_va_list([MarshalAs(UnmanagedType.LPUTF8Str)] string types, long* values, void* args);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern nint parity_vlc_object_instance(nint obj);
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void parity_vlc_fourcc_to_char(uint fcc, byte* out4);

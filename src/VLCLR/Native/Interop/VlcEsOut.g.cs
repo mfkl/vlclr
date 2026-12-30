@@ -29,6 +29,9 @@ public unsafe partial struct EsOutCallbacks
     /// <summary>del</summary>
     [FieldOffset(16)] public delegate* unmanaged[Cdecl]<EsOut*, EsOutId*, void> Del;
 
+    /// <summary>control</summary>
+    [FieldOffset(24)] public delegate* unmanaged[Cdecl]<EsOut*, InputSource*, int, void*, int> Control;
+
     /// <summary>destroy</summary>
     [FieldOffset(32)] public delegate* unmanaged[Cdecl]<EsOut*, void> Destroy;
 
@@ -41,6 +44,8 @@ public unsafe partial struct EsOutCallbacks
         public const int Send = 8;
         /// <summary>offsetof(es_out_callbacks, del)</summary>
         public const int Del = 16;
+        /// <summary>offsetof(es_out_callbacks, control)</summary>
+        public const int Control = 24;
         /// <summary>offsetof(es_out_callbacks, destroy)</summary>
         public const int Destroy = 32;
     }

@@ -544,6 +544,7 @@ public unsafe class InteropLayoutTests
         { ref var r = ref s.Add; fixed (void* p = &r) AssertEqual(0, PointerOffset(ref s, p), "es_out_callbacks.add offset"); }
         { ref var r = ref s.Send; fixed (void* p = &r) AssertEqual(8, PointerOffset(ref s, p), "es_out_callbacks.send offset"); }
         { ref var r = ref s.Del; fixed (void* p = &r) AssertEqual(16, PointerOffset(ref s, p), "es_out_callbacks.del offset"); }
+        { ref var r = ref s.Control; fixed (void* p = &r) AssertEqual(24, PointerOffset(ref s, p), "es_out_callbacks.control offset"); }
         { ref var r = ref s.Destroy; fixed (void* p = &r) AssertEqual(32, PointerOffset(ref s, p), "es_out_callbacks.destroy offset"); }
     }
 
@@ -1176,6 +1177,7 @@ public unsafe class InteropLayoutTests
         { ref var r = ref s.Name; fixed (void* p = &r) AssertEqual(32, PointerOffset(ref s, p), "services_discovery_t.psz_name offset"); }
         { ref var r = ref s.Cfg; fixed (void* p = &r) AssertEqual(40, PointerOffset(ref s, p), "services_discovery_t.p_cfg offset"); }
         { ref var r = ref s.Description; fixed (void* p = &r) AssertEqual(48, PointerOffset(ref s, p), "services_discovery_t.description offset"); }
+        { ref var r = ref s.Control; fixed (void* p = &r) AssertEqual(56, PointerOffset(ref s, p), "services_discovery_t.pf_control offset"); }
         { ref var r = ref s.Sys; fixed (void* p = &r) AssertEqual(64, PointerOffset(ref s, p), "services_discovery_t.p_sys offset"); }
         AssertEqual(72, Offset(ref s, ref s.Owner), "services_discovery_t.owner offset");
     }
@@ -1194,6 +1196,7 @@ public unsafe class InteropLayoutTests
         { ref var r = ref s.Seek; fixed (void* p = &r) AssertEqual(56, PointerOffset(ref s, p), "sout_access_out_t.pf_seek offset"); }
         { ref var r = ref s.Read; fixed (void* p = &r) AssertEqual(64, PointerOffset(ref s, p), "sout_access_out_t.pf_read offset"); }
         { ref var r = ref s.Write; fixed (void* p = &r) AssertEqual(72, PointerOffset(ref s, p), "sout_access_out_t.pf_write offset"); }
+        { ref var r = ref s.Control; fixed (void* p = &r) AssertEqual(80, PointerOffset(ref s, p), "sout_access_out_t.pf_control offset"); }
         { ref var r = ref s.Cfg; fixed (void* p = &r) AssertEqual(88, PointerOffset(ref s, p), "sout_access_out_t.p_cfg offset"); }
     }
 
@@ -1223,6 +1226,7 @@ public unsafe class InteropLayoutTests
         { ref var r = ref s.Addstream; fixed (void* p = &r) AssertEqual(56, PointerOffset(ref s, p), "sout_mux_t.pf_addstream offset"); }
         { ref var r = ref s.Delstream; fixed (void* p = &r) AssertEqual(64, PointerOffset(ref s, p), "sout_mux_t.pf_delstream offset"); }
         { ref var r = ref s.MuxCallback; fixed (void* p = &r) AssertEqual(72, PointerOffset(ref s, p), "sout_mux_t.pf_mux offset"); }
+        { ref var r = ref s.Control; fixed (void* p = &r) AssertEqual(80, PointerOffset(ref s, p), "sout_mux_t.pf_control offset"); }
         AssertEqual(88, Offset(ref s, ref s.NbInputs), "sout_mux_t.i_nb_inputs offset");
         { ref var r = ref s.Inputs; fixed (void* p = &r) AssertEqual(96, PointerOffset(ref s, p), "sout_mux_t.pp_inputs offset"); }
         { ref var r = ref s.Sys; fixed (void* p = &r) AssertEqual(104, PointerOffset(ref s, p), "sout_mux_t.p_sys offset"); }
@@ -1240,6 +1244,7 @@ public unsafe class InteropLayoutTests
         { ref var r = ref s.Add; fixed (void* p = &r) AssertEqual(0, PointerOffset(ref s, p), "sout_stream_operations.add offset"); }
         { ref var r = ref s.Del; fixed (void* p = &r) AssertEqual(8, PointerOffset(ref s, p), "sout_stream_operations.del offset"); }
         { ref var r = ref s.Send; fixed (void* p = &r) AssertEqual(16, PointerOffset(ref s, p), "sout_stream_operations.send offset"); }
+        { ref var r = ref s.Control; fixed (void* p = &r) AssertEqual(24, PointerOffset(ref s, p), "sout_stream_operations.control offset"); }
         { ref var r = ref s.Flush; fixed (void* p = &r) AssertEqual(32, PointerOffset(ref s, p), "sout_stream_operations.flush offset"); }
         { ref var r = ref s.SetPcr; fixed (void* p = &r) AssertEqual(40, PointerOffset(ref s, p), "sout_stream_operations.set_pcr offset"); }
         { ref var r = ref s.Close; fixed (void* p = &r) AssertEqual(48, PointerOffset(ref s, p), "sout_stream_operations.close offset"); }
@@ -1292,6 +1297,7 @@ public unsafe class InteropLayoutTests
         { ref var r = ref s.Read; fixed (void* p = &r) AssertEqual(24, PointerOffset(ref s, p), "stream_extractor_t.pf_read offset"); }
         { ref var r = ref s.Block; fixed (void* p = &r) AssertEqual(32, PointerOffset(ref s, p), "stream_extractor_t.pf_block offset"); }
         { ref var r = ref s.Seek; fixed (void* p = &r) AssertEqual(40, PointerOffset(ref s, p), "stream_extractor_t.pf_seek offset"); }
+        { ref var r = ref s.Control; fixed (void* p = &r) AssertEqual(48, PointerOffset(ref s, p), "stream_extractor_t.pf_control offset"); }
         { ref var r = ref s.Volumes; fixed (void* p = &r) AssertEqual(56, PointerOffset(ref s, p), "stream_extractor_t.volumes offset"); }
         AssertEqual(64, Offset(ref s, ref s.VolumesCount), "stream_extractor_t.volumes_count offset");
         { ref var r = ref s.Identifier; fixed (void* p = &r) AssertEqual(72, PointerOffset(ref s, p), "stream_extractor_t.identifier offset"); }
@@ -1319,6 +1325,7 @@ public unsafe class InteropLayoutTests
         { ref var r = ref s.Readdir; fixed (void* p = &r) AssertEqual(104, PointerOffset(ref s, p), "stream_t.pf_readdir offset"); }
         { ref var r = ref s.Demux; fixed (void* p = &r) AssertEqual(112, PointerOffset(ref s, p), "stream_t.pf_demux offset"); }
         { ref var r = ref s.Seek; fixed (void* p = &r) AssertEqual(120, PointerOffset(ref s, p), "stream_t.pf_seek offset"); }
+        { ref var r = ref s.Control; fixed (void* p = &r) AssertEqual(128, PointerOffset(ref s, p), "stream_t.pf_control offset"); }
         { ref var r = ref s.Ops; fixed (void* p = &r) AssertEqual(136, PointerOffset(ref s, p), "stream_t.ops offset"); }
         { ref var r = ref s.Sys; fixed (void* p = &r) AssertEqual(144, PointerOffset(ref s, p), "stream_t.p_sys offset"); }
     }
@@ -2474,6 +2481,7 @@ public unsafe class InteropLayoutTests
         var s = default(global::VLCLR.Native.Interop.LoggerOperations);
         AssertEqual(16, global::VLCLR.Native.Interop.LoggerOperations.SizeOf, "vlc_logger_operations sizeof");
         AssertEqual(16, Unsafe.SizeOf<global::VLCLR.Native.Interop.LoggerOperations>(), "vlc_logger_operations Unsafe.SizeOf");
+        { ref var r = ref s.Log; fixed (void* p = &r) AssertEqual(0, PointerOffset(ref s, p), "vlc_logger_operations.log offset"); }
         { ref var r = ref s.Destroy; fixed (void* p = &r) AssertEqual(8, PointerOffset(ref s, p), "vlc_logger_operations.destroy offset"); }
     }
 
@@ -2537,6 +2545,9 @@ public unsafe class InteropLayoutTests
         AssertEqual(0, Offset(ref s, ref s.Obj), "vlc_medialibrary_module_t.obj offset");
         { ref var r = ref s.Module; fixed (void* p = &r) AssertEqual(24, PointerOffset(ref s, p), "vlc_medialibrary_module_t.p_module offset"); }
         { ref var r = ref s.Sys; fixed (void* p = &r) AssertEqual(32, PointerOffset(ref s, p), "vlc_medialibrary_module_t.p_sys offset"); }
+        { ref var r = ref s.Control; fixed (void* p = &r) AssertEqual(40, PointerOffset(ref s, p), "vlc_medialibrary_module_t.pf_control offset"); }
+        { ref var r = ref s.List; fixed (void* p = &r) AssertEqual(48, PointerOffset(ref s, p), "vlc_medialibrary_module_t.pf_list offset"); }
+        { ref var r = ref s.Get; fixed (void* p = &r) AssertEqual(56, PointerOffset(ref s, p), "vlc_medialibrary_module_t.pf_get offset"); }
         { ref var r = ref s.Cbs; fixed (void* p = &r) AssertEqual(64, PointerOffset(ref s, p), "vlc_medialibrary_module_t.cbs offset"); }
     }
 

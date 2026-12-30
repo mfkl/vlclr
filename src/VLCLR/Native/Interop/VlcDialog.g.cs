@@ -76,6 +76,16 @@ public enum DialogQuestionType : uint
 /// <summary>Constants and functions from the C headers.</summary>
 public static unsafe partial class VlcDialog
 {
+    /// <summary>vlc_dialog_display_error_va</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_dialog_display_error_va")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int DisplayErrorVa(ObjectHeader* p_obj, byte* psz_title, byte* psz_fmt, void* ap);
+
+    /// <summary>vlc_dialog_display_progress_va</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_dialog_display_progress_va")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial DialogId* DisplayProgressVa(ObjectHeader* p_obj, byte b_indeterminate, float f_position, byte* psz_cancel, byte* psz_title, byte* psz_fmt, void* ap);
+
     /// <summary>vlc_dialog_id_dismiss</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_dialog_id_dismiss")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -130,6 +140,21 @@ public static unsafe partial class VlcDialog
     [LibraryImport("libvlccore", EntryPoint = "vlc_dialog_update_progress")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int UpdateProgress(ObjectHeader* p_obj, DialogId* p_id, float f_position);
+
+    /// <summary>vlc_dialog_update_progress_text_va</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_dialog_update_progress_text_va")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int UpdateProgressTextVa(ObjectHeader* p_obj, DialogId* p_id, float f_position, byte* psz_fmt, void* ap);
+
+    /// <summary>vlc_dialog_wait_login_va</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_dialog_wait_login_va")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int WaitLoginVa(ObjectHeader* p_obj, byte** ppsz_username, byte** ppsz_password, byte* p_store, byte* psz_default_username, byte* psz_title, byte* psz_fmt, void* ap);
+
+    /// <summary>vlc_dialog_wait_question_va</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_dialog_wait_question_va")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int WaitQuestionVa(ObjectHeader* p_obj, DialogQuestionType i_type, byte* psz_cancel, byte* psz_action1, byte* psz_action2, byte* psz_title, byte* psz_fmt, void* ap);
 
     /// <summary>vlc_ext_dialog_update</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_ext_dialog_update")]

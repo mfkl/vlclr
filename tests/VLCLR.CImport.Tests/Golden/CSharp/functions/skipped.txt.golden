@@ -4,3 +4,4 @@ vlc_fn.h	function	vlc_inline_Foo	static inline (not exported)
 vlc_fn.h	function	vlc_ld_Get	return type: long double is not supported
 vlc_fn.h	function	vlc_msg_Log	variadic
 vlc_fn.h	function	vlc_priv_Bar	not exported
+vlc_fn.h	function	vlc_va_Copy	parameter 0: pointer to va_list

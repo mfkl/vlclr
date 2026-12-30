@@ -13,6 +13,11 @@ public static unsafe partial class VlcAccess
     /// <summary>VLC_ACCESS_REDIRECT</summary>
     public static int AccessRedirect { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => OperatingSystem.IsWindows() ? -138 : OperatingSystem.IsMacOS() ? -60 : -110; }
 
+    /// <summary>access_vaDirectoryControlHelper</summary>
+    [LibraryImport("libvlccore", EntryPoint = "access_vaDirectoryControlHelper")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int AccessVaDirectoryControlHelper(Stream* p_access, int i_query, void* args);
+
     /// <summary>vlc_access_NewMRL</summary>
     [LibraryImport("libvlccore", EntryPoint = "vlc_access_NewMRL")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

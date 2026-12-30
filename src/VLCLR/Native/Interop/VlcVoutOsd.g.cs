@@ -42,6 +42,11 @@ public static unsafe partial class Vout
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void OSDIcon(VoutThread* p_this, int i_channel, OsdWidgetType i_type);
 
+    /// <summary>vout_OSDMessageVa</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vout_OSDMessageVa")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void OSDMessageVa(VoutThread* vout, int channel, byte* format, void* args);
+
     /// <summary>vout_OSDSlider</summary>
     [LibraryImport("libvlccore", EntryPoint = "vout_OSDSlider")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

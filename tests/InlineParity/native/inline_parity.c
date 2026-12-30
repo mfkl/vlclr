@@ -275,6 +275,19 @@ PARITY_API vlc_object_t *parity_object_new(vlc_object_t *parent, const char *typ
     return &o->obj;
 }
 
+/* Reads a va_list built in C#: one argument per letter of types. */
+PARITY_API void parity_read_va_list(const char *types, int64_t *values, va_list args)
+{
+    for (; *types != '\0'; types++, values++)
+        switch (*types)
+        {
+            case 'i': *values = va_arg(args, int); break;
+            case 'q': *values = va_arg(args, int64_t); break;
+            case 'p': *values = (intptr_t)va_arg(args, void *); break;
+            case 'd': { double d = va_arg(args, double); memcpy(values, &d, sizeof d); break; }
+        }
+}
+
 /* vlc_codec.h */
 PARITY_API int parity_decoder_UpdateAudioFormat(decoder_t *dec) { return decoder_UpdateAudioFormat(dec); }
 PARITY_API void parity_decoder_QueueAudio(decoder_t *dec, vlc_frame_t *block) { decoder_QueueAudio(dec, block); }

@@ -202,6 +202,8 @@ add overrides. Include guards (`VLC_COMMON_H`) are not constants.
 - Records of the system headers that VLC's reach (`FILE`, `struct stat`,
   `GUID`, socket addresses) are generated too, mostly opaque, in files named
   after their header (`Guiddef.g.cs`, `Stat.g.cs`).
+- A `va_list` parameter is a `void*`: every ABI passes it as one pointer.
+  `VLCLR.Native.VaList` builds one.
 - Variadic functions, static inline functions and anything extract or emit
   could not represent are listed in `cimport-report.md` with the reason,
   followed by the symbols of one platform only.

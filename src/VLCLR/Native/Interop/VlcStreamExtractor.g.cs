@@ -81,6 +81,9 @@ public unsafe partial struct StreamExtractor
     /// <summary>pf_seek</summary>
     [FieldOffset(40)] public delegate* unmanaged[Cdecl]<StreamExtractor*, ulong, int> Seek;
 
+    /// <summary>pf_control</summary>
+    [FieldOffset(48)] public delegate* unmanaged[Cdecl]<StreamExtractor*, int, void*, int> Control;
+
     /// <summary>volumes</summary>
     [FieldOffset(56)] public byte** Volumes;
 
@@ -107,6 +110,8 @@ public unsafe partial struct StreamExtractor
         public const int Block = 32;
         /// <summary>offsetof(stream_extractor_t, pf_seek)</summary>
         public const int Seek = 40;
+        /// <summary>offsetof(stream_extractor_t, pf_control)</summary>
+        public const int Control = 48;
         /// <summary>offsetof(stream_extractor_t, volumes)</summary>
         public const int Volumes = 56;
         /// <summary>offsetof(stream_extractor_t, volumes_count)</summary>

@@ -57,4 +57,9 @@ public static unsafe partial class VlcCharset
     [LibraryImport("libvlccore", EntryPoint = "vlc_towc")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial nint VlcTowc(byte* str, uint* pwc);
+
+    /// <summary>vlc_vasprintf_c</summary>
+    [LibraryImport("libvlccore", EntryPoint = "vlc_vasprintf_c")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int VlcVasprintfC(byte** p, byte* fmt, void* ap);
 }

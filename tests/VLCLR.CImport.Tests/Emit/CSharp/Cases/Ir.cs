@@ -33,6 +33,9 @@ internal static class Ir
     public static TypeRef SizeT(bool windows)
         => TypeRef.Typedef("size_t", TypeRef.Of(windows ? BuiltinType.ULongLong : BuiltinType.ULong));
 
+    public static TypeRef VaList(bool windows) => TypeRef.Typedef("va_list",
+        windows ? Ptr(CharT) : TypeRef.ArrayOf(Rec("__va_list_tag"), 1));
+
     public static TypeRef Ptr(TypeRef element) => TypeRef.PointerTo(element);
 
     public static TypeRef CChar => TypeRef.Of(BuiltinType.Char) with { IsConst = true };
