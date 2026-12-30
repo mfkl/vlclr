@@ -21,6 +21,33 @@ public class VLCAudioChannelsTests
     }
 
     [Fact]
+    public void Order_HasEveryVlcChannelOnce()
+    {
+        // Fails when VLC adds a channel that VLCAudioChannels does not know.
+        Assert.Equal(VLCLR.Native.Interop.VlcEs.AoutChanMax, VLCAudioChannels.Order.Length);
+
+        ushort all = 0;
+        foreach (ushort channel in VLCAudioChannels.Order)
+            all |= channel;
+        Assert.Equal(VLCAudioChannels.Order.Length, VLCAudioChannels.Count(all));
+    }
+
+    [Fact]
+    public void FrontCenterPair_IsInterleavedBeforeCenterAndTopsAfterLfe()
+    {
+        ushort mask = VLCAudioChannels.Surround51 | VLCAudioChannels.FrontLeftCenter
+            | VLCAudioChannels.FrontRightCenter | VLCAudioChannels.TopFrontLeft
+            | VLCAudioChannels.TopFrontRight;
+        Assert.Equal(10, VLCAudioChannels.Count(mask));
+        Assert.Equal(4, VLCAudioChannels.IndexOf(mask, VLCAudioChannels.FrontLeftCenter));
+        Assert.Equal(5, VLCAudioChannels.IndexOf(mask, VLCAudioChannels.FrontRightCenter));
+        Assert.Equal(6, VLCAudioChannels.IndexOf(mask, VLCAudioChannels.Center));
+        Assert.Equal(7, VLCAudioChannels.IndexOf(mask, VLCAudioChannels.Lfe));
+        Assert.Equal(8, VLCAudioChannels.IndexOf(mask, VLCAudioChannels.TopFrontLeft));
+        Assert.Equal(9, VLCAudioChannels.IndexOf(mask, VLCAudioChannels.TopFrontRight));
+    }
+
+    [Fact]
     public void IndexOf_IsMinusOneForAMissingChannel()
     {
         Assert.Equal(2, VLCAudioChannels.Count(VLCAudioChannels.Stereo));
