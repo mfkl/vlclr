@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace VLCLR.CImport.Model;
 
 /// <summary>
@@ -52,6 +54,7 @@ public sealed record TypeRef
     /// C's <c>va_list</c>: a pointer or an array of one record, depending on
     /// the ABI, but every ABI passes it to a function as one pointer.
     /// </summary>
+    [JsonIgnore]
     public bool IsVaList => Kind == TypeRefKind.Typedef && Name == "va_list";
 
     /// <summary>Follows typedefs down to the first non-typedef type.</summary>
