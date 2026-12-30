@@ -8,7 +8,7 @@ namespace VLCLR;
 /// Provides methods to control playback (play, pause, stop, next, prev).
 /// All operations that require the playlist lock handle locking internally.
 /// </summary>
-public sealed class VLCPlaylist : IDisposable
+public sealed partial class VLCPlaylist : IDisposable
 {
     private readonly nint _intf;
     private readonly nint _playlist;
@@ -101,7 +101,7 @@ public sealed class VLCPlaylist : IDisposable
         }
     }
 
-    private VLCPlaylist(nint intf, nint playlist, VLCLogger logger)
+    internal VLCPlaylist(nint intf, nint playlist, VLCLogger logger)
     {
         _intf = intf;
         _playlist = playlist;
@@ -389,6 +389,7 @@ public sealed class VLCPlaylist : IDisposable
         if (_disposed)
             return;
 
+        StopListening();
         _disposed = true;
         _logger.Debug(".NET plugin VLCPlaylist disposed");
     }

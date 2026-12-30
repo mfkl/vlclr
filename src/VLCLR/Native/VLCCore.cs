@@ -465,12 +465,7 @@ public static partial class VLCCore
     /// <param name="media">Pointer to input_item_t</param>
     /// <returns>0 on success, error code on failure</returns>
     public static unsafe int PlaylistInsert(nint playlist, long index, nint media)
-        => PlaylistInsertNative(playlist, (nuint)index, &media, 1);
-
-    // Hand-written: the generator skips parameters of array type
-    // (see Native/Interop/cimport-report.md).
-    [LibraryImport(LibraryName, EntryPoint = "vlc_playlist_Insert")]
-    private static unsafe partial int PlaylistInsertNative(nint playlist, nuint index, nint* media, nuint count);
+        => Gen.VlcPlaylist.Insert((Gen.Playlist*)playlist, (nuint)index, (Gen.InputItem**)&media, 1);
 
     #endregion
 
