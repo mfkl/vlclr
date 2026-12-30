@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using VLCLR.CImport.Model;
 
 namespace VLCLR.CImport.Tests.Model;
@@ -13,6 +14,22 @@ public class SnapshotJsonTests
 
         Assert.Equal(json, again);
     }
+
+    /// <summary>A helper property on the model must not end up in the snapshots.</summary>
+    [Theory]
+    [InlineData("windows")]
+    [InlineData("sysv")]
+    [InlineData("darwin")]
+    public void CommittedSnapshotSerialisesToItself(string abi)
+    {
+        var path = Path.Combine(Path.GetDirectoryName(ThisFile())!, "../../../src/VLCLR/Native/Interop/abi", abi + ".json");
+        var json = File.ReadAllText(path).ReplaceLineEndings("\n");
+
+        // Not Assert.Equal: the message would hold files of several MB.
+        Assert.True(json == SnapshotJson.Serialize(SnapshotJson.Deserialize(json)), $"{abi}.json changes when saved again");
+    }
+
+    private static string ThisFile([CallerFilePath] string path = "") => path;
 
     [Fact]
     public void SerialisationIsCanonical()
