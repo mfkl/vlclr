@@ -98,6 +98,21 @@ public class ModuleEntryGeneratorTests
     }
 
     [Fact]
+    public void GeneratedDemuxer_RegistersOpenAndClose()
+    {
+        var generated = Generate(
+            "VLCDemuxBase",
+            "protected override bool OnOpen(VLCDemuxContext context) => true; protected override bool Demux() => false;");
+
+        Assert.Contains(".WithCapability(\"demux\")", generated);
+        Assert.Contains(".WithDescription(\"FixturePlugin demuxer\")", generated);
+        Assert.Contains(".WithSubcategory(VLCConfigSubcategory.SUBCAT_INPUT_DEMUX)", generated);
+        Assert.Contains(".WithOpenCallback(&DemuxOpen)\n            .WithCloseCallback(&DemuxClose);", generated);
+        Assert.Contains("return new FixturePlugin().InternalOpen(demuxPtr);", generated);
+        Assert.Contains("VLCDemuxBase.InternalClose(demuxPtr);", generated);
+    }
+
+    [Fact]
     public void GeneratedConfiguration_ExposesTypedPrefixTrimmedProperties()
     {
         var generated = Generate(

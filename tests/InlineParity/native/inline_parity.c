@@ -50,6 +50,7 @@ typedef SSIZE_T ssize_t;
 #include <vlc_picture.h>
 #include <vlc_filter.h>
 #include <vlc_codec.h>
+#include <vlc_es_out.h>
 #include <vlc_interface.h>
 #include <vlc_playlist.h>
 #include <vlc_player.h>
@@ -291,6 +292,49 @@ PARITY_API void parity_read_va_list(const char *types, int64_t *values, va_list 
 /* vlc_codec.h */
 PARITY_API int parity_decoder_UpdateAudioFormat(decoder_t *dec) { return decoder_UpdateAudioFormat(dec); }
 PARITY_API void parity_decoder_QueueAudio(decoder_t *dec, vlc_frame_t *block) { decoder_QueueAudio(dec, block); }
+
+/* vlc_es_out.h, on an output that records its calls in g_es_out. */
+typedef struct parity_es_out_call
+{
+    int32_t call;                    /* 1 add, 2 send, 3 del, 4 control */
+    int32_t query;
+    const void *out, *in, *id, *data;
+    int64_t pcr;
+} parity_es_out_call;
+
+static parity_es_out_call g_es_out;
+
+static es_out_id_t *es_out_fake_add(es_out_t *out, input_source_t *in, const es_format_t *fmt)
+{
+    g_es_out = (parity_es_out_call){ .call = 1, .out = out, .in = in, .data = fmt };
+    return (es_out_id_t *)&g_es_out;
+}
+static int es_out_fake_send(es_out_t *out, es_out_id_t *id, block_t *block)
+{
+    g_es_out = (parity_es_out_call){ .call = 2, .out = out, .id = id, .data = block };
+    return 12;
+}
+static void es_out_fake_del(es_out_t *out, es_out_id_t *id)
+{
+    g_es_out = (parity_es_out_call){ .call = 3, .out = out, .id = id };
+}
+static int es_out_fake_control(es_out_t *out, input_source_t *in, int query, va_list args)
+{
+    g_es_out = (parity_es_out_call){ .call = 4, .query = query, .out = out, .in = in };
+    g_es_out.pcr = va_arg(args, vlc_tick_t);
+    return 34;
+}
+static const struct es_out_callbacks g_es_out_cbs = {
+    .add = es_out_fake_add, .send = es_out_fake_send, .del = es_out_fake_del, .control = es_out_fake_control,
+};
+static es_out_t g_fake_es_out = { .cbs = &g_es_out_cbs };
+
+PARITY_API es_out_t *parity_fake_es_out(void) { return &g_fake_es_out; }
+PARITY_API parity_es_out_call *parity_es_out_call_ptr(void) { return &g_es_out; }
+PARITY_API es_out_id_t *parity_es_out_Add(es_out_t *out, const es_format_t *fmt) { return es_out_Add(out, fmt); }
+PARITY_API int parity_es_out_Send(es_out_t *out, es_out_id_t *id, block_t *block) { return es_out_Send(out, id, block); }
+PARITY_API void parity_es_out_Del(es_out_t *out, es_out_id_t *id) { es_out_Del(out, id); }
+PARITY_API int parity_es_out_SetPCR(es_out_t *out, vlc_tick_t pcr) { return es_out_SetPCR(out, pcr); }
 
 PARITY_API void parity_object_free(vlc_object_t *obj) { free(obj); }
 

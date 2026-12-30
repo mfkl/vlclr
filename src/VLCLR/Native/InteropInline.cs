@@ -87,6 +87,34 @@ public unsafe partial struct Decoder
         => decoder->Cbs->Audio.Queue(decoder, block);
 }
 
+public unsafe partial struct EsOut
+{
+    /// <summary>es_out_Add: adds an elementary stream, whose format is copied.</summary>
+    /// <returns>Its id, or null on failure.</returns>
+    public static EsOutId* Add(EsOut* output, EsFormat* format)
+        => output->Cbs->Add(output, null, format);
+
+    /// <summary>es_out_Del: removes an elementary stream.</summary>
+    public static void Del(EsOut* output, EsOutId* id)
+        => output->Cbs->Del(output, id);
+
+    /// <summary>es_out_Send: gives VLC a block of an elementary stream, which VLC then owns.</summary>
+    /// <returns>0 on success.</returns>
+    public static int Send(EsOut* output, EsOutId* id, Frame* block)
+        => output->Cbs->Send(output, id, block);
+
+#if !VLCLR_ZERO
+    /// <summary>es_out_SetPCR: sets the clock of the default program.</summary>
+    /// <returns>0 on success.</returns>
+    public static int SetPcr(EsOut* output, long pcr)
+    {
+        var args = new VaList();
+        args.Add(pcr);
+        return output->Cbs->Control(output, null, (int)EsOutQuery.SetPcr, args.Pointer);
+    }
+#endif
+}
+
 public static unsafe partial class Var
 {
     /// <summary>
