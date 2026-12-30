@@ -125,6 +125,13 @@ internal static unsafe partial class ParityNative
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void parity_decoder_QueueAudio(nint decoder, nint block);
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void parity_read_va_list([MarshalAs(UnmanagedType.LPUTF8Str)] string types, long* values, void* args);
+
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern nint parity_fake_es_out();
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern EsOutCall* parity_es_out_call_ptr();
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern nint parity_es_out_Add(nint output, nint format);
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern int parity_es_out_Send(nint output, nint id, nint block);
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void parity_es_out_Del(nint output, nint id);
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern int parity_es_out_SetPCR(nint output, long pcr);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern nint parity_vlc_object_instance(nint obj);
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void parity_vlc_fourcc_to_char(uint fcc, byte* out4);

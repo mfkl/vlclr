@@ -31,6 +31,7 @@ public class ModuleEntryGenerator : IIncrementalGenerator
     private const string VLCInterfaceBase = "VLCLR.Plugin.VLCInterfaceBase";
     private const string VLCAudioFilterBase = "VLCLR.Plugin.VLCAudioFilterBase";
     private const string VLCAudioDecoderBase = "VLCLR.Plugin.VLCAudioDecoderBase";
+    private const string VLCDemuxBase = "VLCLR.Plugin.VLCDemuxBase";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -200,6 +201,11 @@ public class ModuleEntryGenerator : IIncrementalGenerator
                 filterType = FilterType.AudioDecoder;
                 break;
             }
+            else if (baseTypeName == VLCDemuxBase)
+            {
+                filterType = FilterType.Demux;
+                break;
+            }
             baseType = baseType.BaseType;
         }
 
@@ -212,9 +218,10 @@ public class ModuleEntryGenerator : IIncrementalGenerator
                                        filterType == FilterType.TextRenderer ? "text renderer" :
                                        filterType == FilterType.Interface ? "interface" :
                                        filterType == FilterType.AudioFilter ? "audio filter" :
-                                       filterType == FilterType.AudioDecoder ? "audio decoder" : ""),
+                                       filterType == FilterType.AudioDecoder ? "audio decoder" :
+                                       filterType == FilterType.Demux ? "demux" : ""),
             Score = score,
-            Description = description ?? $"{classSymbol.Name} {(filterType == FilterType.Interface ? "interface" : filterType == FilterType.AudioDecoder ? "decoder" : "filter")}",
+            Description = description ?? $"{classSymbol.Name} {(filterType == FilterType.Interface ? "interface" : filterType == FilterType.AudioDecoder ? "decoder" : filterType == FilterType.Demux ? "demuxer" : "filter")}",
             FilterType = filterType,
             Shortcuts = shortcuts,
             ConfigOptions = configOptions
@@ -338,6 +345,10 @@ public class ModuleEntryGenerator : IIncrementalGenerator
         {
             sb.AppendLine("            .WithSubcategory(VLCConfigSubcategory.SUBCAT_INPUT_ACODEC)");
         }
+        else if (info.Capability == "demux")
+        {
+            sb.AppendLine("            .WithSubcategory(VLCConfigSubcategory.SUBCAT_INPUT_DEMUX)");
+        }
 
         // Generate config option calls
         foreach (var config in info.ConfigOptions)
@@ -345,7 +356,7 @@ public class ModuleEntryGenerator : IIncrementalGenerator
             GenerateConfigCall(sb, config);
         }
 
-        // Interfaces and decoders keep VLC's module close callback; filters close through their operations.
+        // Interfaces, decoders and demuxers keep VLC's module close callback; filters close through their operations.
         if (info.FilterType == FilterType.Interface)
         {
             sb.AppendLine("            .WithOpenCallback(&InterfaceOpen)");
@@ -355,6 +366,11 @@ public class ModuleEntryGenerator : IIncrementalGenerator
         {
             sb.AppendLine("            .WithOpenCallback(&DecoderOpen)");
             sb.AppendLine("            .WithCloseCallback(&DecoderClose);");
+        }
+        else if (info.FilterType == FilterType.Demux)
+        {
+            sb.AppendLine("            .WithOpenCallback(&DemuxOpen)");
+            sb.AppendLine("            .WithCloseCallback(&DemuxClose);");
         }
         else
         {
@@ -389,6 +405,10 @@ public class ModuleEntryGenerator : IIncrementalGenerator
         else if (info.FilterType == FilterType.AudioDecoder)
         {
             GenerateAudioDecoderCallbacks(sb, info);
+        }
+        else if (info.FilterType == FilterType.Demux)
+        {
+            GenerateDemuxCallbacks(sb, info);
         }
 
         sb.AppendLine("}");
@@ -815,6 +835,20 @@ public class ModuleEntryGenerator : IIncrementalGenerator
         sb.AppendLine($"        => ({info.ClassName})GCHandle.FromIntPtr(DecoderSys(decoderPtr)).Target!;");
     }
 
+    // The base class has the other callbacks, and keeps the instance in demux->p_sys.
+    private static void GenerateDemuxCallbacks(StringBuilder sb, ModuleInfo info)
+    {
+        sb.AppendLine("    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]");
+        sb.AppendLine("    private static int DemuxOpen(nint demuxPtr)");
+        sb.AppendLine("    {");
+        sb.AppendLine($"        try {{ return new {info.ClassName}().InternalOpen(demuxPtr); }}");
+        sb.AppendLine("        catch { return -1; }");
+        sb.AppendLine("    }");
+        sb.AppendLine();
+        sb.AppendLine("    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]");
+        sb.AppendLine("    private static void DemuxClose(nint demuxPtr) => VLCDemuxBase.InternalClose(demuxPtr);");
+    }
+
     private static void GenerateTextRendererCallbacks(StringBuilder sb, ModuleInfo info)
     {
         // Helper to get instance from filter->p_sys
@@ -1013,6 +1047,7 @@ public class ModuleEntryGenerator : IIncrementalGenerator
         TextRenderer,
         Interface,
         AudioFilter,
-        AudioDecoder
+        AudioDecoder,
+        Demux
     }
 }

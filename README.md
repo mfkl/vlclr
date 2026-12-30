@@ -76,7 +76,7 @@ live coding on the pictures themselves, which VLC's Lua scripts can't reach.
 
 A VLC plugin is a module of one kind (video filter, decoder, demuxer, ...)
 that calls into libvlccore, VLC's core library. VLCLR has base classes for
-five kinds; any other kind is registered with `ModuleBuilder` and uses the
+six kinds; any other kind is registered with `ModuleBuilder` and uses the
 generated bindings directly.
 
 ```mermaid
@@ -87,10 +87,10 @@ flowchart LR
     IF["interface<br/>VLCInterfaceBase"]
     AF["audio filter<br/>VLCAudioFilterBase"]
     AD["audio decoder<br/>VLCAudioDecoderBase"]
+    DMX["demux<br/>VLCDemuxBase"]
   end
   subgraph builder["Any other kind, with ModuleBuilder"]
     DEC[other decoders, encoder]
-    DMX[demuxer]
     ACC[access, stream filter]
     SO[stream output]
   end
@@ -120,7 +120,7 @@ cover the areas VLCLR's samples need so far.
 | Subtitles and text | `vlc_subpicture.h`, `vlc_spu.h`, `vlc_text_style.h` | Subpictures and regions, text styles, text rendering | `VLCTextRendererBase`, `VLCSubpicture`, `VLCTextStyle` |
 | Audio | `vlc_aout.h`, `vlc_aout_volume.h`, `vlc_replay_gain.h` | Audio output, volume, replay gain | `VLCAudioFormat` (format only) |
 | Codecs and formats | `vlc_es.h`, `vlc_codec.h`, `vlc_decoder.h`, `vlc_frame.h` | Elementary stream formats, decoders and encoders, data blocks | `VLCAudioDecoderBase`, `VLCEsFormat`, `VLCBlock` |
-| Input | `vlc_stream.h`, `vlc_demux.h`, `vlc_access.h`, `vlc_stream_extractor.h`, `vlc_es_out.h` | Byte streams, demuxers, access modules, archives | |
+| Input | `vlc_stream.h`, `vlc_demux.h`, `vlc_access.h`, `vlc_stream_extractor.h`, `vlc_es_out.h` | Byte streams, demuxers, access modules, archives | `VLCDemuxBase`, `VLCStream` |
 | Streaming out | `vlc_sout.h`, `vlc_httpd.h`, `vlc_vlm.h` | Stream output chains, HTTP server, VLM | |
 | Network | `vlc_network.h`, `vlc_tls.h`, `vlc_http.h`, `vlc_url.h`, `vlc_keystore.h` | Sockets, TLS, HTTP client, URLs, credentials | |
 | Core | `vlc_objects.h`, `vlc_variables.h`, `vlc_configuration.h`, `vlc_modules.h`, `vlc_messages.h`, `vlc_interface.h`, `vlc_dialog.h` | Objects, variables, configuration, modules, logging, interfaces, dialogs | `VLCObject`, `VLCVariable`, `VLCConfiguration`, `VLCLogger` |
@@ -145,6 +145,7 @@ for how the bindings are generated and kept in step with VLC.
 | [Yadif](samples/Yadif/README.md) | Port of VLC's yadif deinterlacer with the same output, SIMD included | Windows, Linux, macOS |
 | [Gain](samples/Gain/README.md) | Port of VLC's gain audio filter with the same output | Windows, Linux, macOS |
 | [MuLaw](samples/MuLaw/README.md) | G.711 mu-law audio decoder with the same output as VLC's | Windows, Linux, macOS |
+| [Y4mDemux](samples/Y4mDemux/README.md) | YUV4MPEG2 demuxer with a length and exact seeking | Windows, Linux, macOS |
 | [McpRemote](samples/McpRemote/README.md) | Interface module that lets AI agents control VLC over the Model Context Protocol | Windows, Linux, macOS |
 | [Zero](samples/Zero/README.md) | Gain, GaussianBlur and Yadif in zero mode, with no .NET runtime, and the diff with the Native AOT samples | Windows x64, Linux x64, macOS arm64 |
 | [Zero Live](samples/Zero/Live/README.md) | Live-code VLC's video pipeline in C#: a zero-mode video filter you edit while VLC plays, reloaded on every save, its state kept, with the `vlclr-live` tool | Windows x64 |

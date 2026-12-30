@@ -2,7 +2,7 @@
 # Runs the VLCLR sample plugins inside a real VLC 4 on this machine.
 #
 # Publishes GaussianBlur, Yadif, VideoOverlay, SubtitleRenderer, McpRemote,
-# Gain and MuLaw with Native AOT for the host, checks their VLC entry points, then runs
+# Gain, MuLaw and Y4mDemux with Native AOT for the host, checks their VLC entry points, then runs
 # generated I420 clips and WAV tones through each filter:
 #   - dotnet_gaussianblur must give the output of VLC's own gaussianblur on
 #     every frame (VLC transcodes the clip through each filter, twice),
@@ -11,6 +11,8 @@
 #   - dotnet_gain must give the output of VLC's gain audio filter on every
 #     sample of a stereo and a 5.1 tone,
 #   - dotnet_mulaw must give the output of VLC's g711 decoder on every sample,
+#   - dotnet_y4m must give the output of VLC's rawvid demuxer on every frame,
+#     from the start and after a seek,
 #   - dotnet_overlay must process every frame and change the picture,
 #   - dotnet_subtitle must render the subtitles,
 #   - no video or audio filter may allocate on the managed heap per frame after its
@@ -70,7 +72,7 @@ case "$(uname -s)" in
 esac
 
 echo "== Publishing plugins"
-for sample in GaussianBlur Yadif VideoOverlay SubtitleRenderer McpRemote Gain MuLaw; do
+for sample in GaussianBlur Yadif VideoOverlay SubtitleRenderer McpRemote Gain MuLaw Y4mDemux; do
     dotnet publish "$repo/samples/$sample" -c Release -o "$work/plugins/$sample" --nologo -v quiet \
         -p:VLCLRFrameAllocationCheck=true \
         > "$work/publish-$sample.log" 2>&1 \
@@ -340,6 +342,23 @@ result="$("$python" -I "$here/wavdiff.py" "$work/out/mulaw-vlc.wav" "$work/out/m
 echo "   mulaw: $result"
 [ "$status" -eq 0 ] || fail "mulaw: dotnet_mulaw does not give the output of VLC's g711"
 
+echo "== Comparing the demuxer with VLC's"
+progressive_clip="$clip"
+clip="$work/interlaced.y4m" # every frame is different
+# rawvid refuses a Y4M file without --rawvid-fps: unset, it overwrites the rate of the header.
+for start in 0 0.4; do
+    transcode "y4m-vlc-$start" "" --demux=rawvid --rawvid-fps=25/1 --start-time=$start
+    transcode "y4m-dotnet-$start" "" --demux=dotnet_y4m --start-time=$start
+    expect_log "y4m-vlc-$start" 'using demux module "rawvid"' "VLC's demuxer did not open"
+    expect_log "y4m-dotnet-$start" 'using demux module "dotnet_y4m"' "demuxer did not open"
+    cmp "$work/out/y4m-vlc-$start.yuv" "$work/out/y4m-dotnet-$start.yuv" \
+        || fail "y4m: dotnet_y4m does not give the output of VLC's rawvid from $start s"
+done
+# The seek must have skipped frames.
+[ "$(wc -c < "$work/out/y4m-dotnet-0.4.yuv")" -lt "$(wc -c < "$work/out/y4m-dotnet-0.yuv")" ] || fail "y4m: did not seek"
+echo "   y4m: same frames, from the start and after a seek"
+clip="$progressive_clip"
+
 echo "== Playing the clip"
 play original "scene"
 
@@ -362,7 +381,8 @@ expect_log yadif-dotnet-1 'YadifPlugin: Frame allocations: none in [1-9]' "alloc
 expect_log dotnet-overlay 'VideoOverlayFilter: Frame allocations: none in [1-9]' "allocations were not measured"
 expect_log gain-stereo-dotnet 'GainPlugin: Frame allocations: none in [1-9]' "allocations were not measured"
 expect_log mulaw-dotnet 'MuLawDecoder: Frame allocations: none in [1-9]' "allocations were not measured"
-# Any filter or decoder, in any run above, whose frames allocated.
+expect_log y4m-dotnet-0 'Y4mDemuxer: Frame allocations: none in [1-9]' "allocations were not measured"
+# Any filter, decoder or demuxer, in any run above, whose frames allocated.
 while IFS= read -r line; do
     fail "${line#*\[VLCLR\] }"
 done < <(grep -ahE '\[VLCLR\] [A-Za-z0-9_]+: Frame allocations: [0-9]+ bytes' "$work"/out/*.log | grep -v ' renders ' | sort -u)
