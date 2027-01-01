@@ -115,6 +115,7 @@ public abstract class VLCVideoFilterBase : IDisposable
             _context = new VLCFilterContext(filterPtr);
 
             // Log filter opening
+            VLCBuild.Log(_context.Logger);
             _context.Logger.Info($"[VLCLR] Opening video filter: {GetType().Name}");
             _context.Logger.Info($"[VLCLR] Format: {_context.Width}x{_context.Height} {_context.ChromaString}");
 

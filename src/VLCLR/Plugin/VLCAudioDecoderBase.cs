@@ -109,6 +109,7 @@ public abstract unsafe class VLCAudioDecoderBase : IDisposable
         Interop.AudioFormat audio = _decoder->FmtOut.Audio;
         try
         {
+            VLCBuild.Log(Context.Logger);
             if (OnOpen(Context))
             {
                 Interop.AudioFormat* output = &_decoder->FmtOut.Audio;

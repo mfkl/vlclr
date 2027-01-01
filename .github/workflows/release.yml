@@ -1,0 +1,84 @@
+name: Release
+
+# Publishes VLCLR to nuget.org when a version tag is pushed, for example
+# v0.1.0-preview.1. Needs, once:
+#   - on nuget.org, a Trusted Publishing policy for this repository, workflow
+#     release.yml and environment nuget,
+#   - here, an environment named nuget with the secret NUGET_USER: the
+#     nuget.org user name (not the e-mail) that made the policy. Give it a
+#     required reviewer to approve each release by hand.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch: # everything but the publishing
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8 and 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: The tag is the project's version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(dotnet msbuild src/VLCLR -getProperty:Version)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, and src/VLCLR/VLCLR.csproj has version $version."
+            exit 1
+          fi
+
+      - name: Unit tests
+        run: dotnet test src/VLCLR.Tests -c Release
+
+      - name: Pack
+        run: dotnet pack src/VLCLR -c Release -p:ContinuousIntegrationBuild=true -o artifacts/package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: artifacts/package
+          if-no-files-found: error
+
+  # Builds a plugin from the package and runs it in VLC, on every platform.
+  test:
+    uses: ./.github/workflows/cross-platform.yml
+
+  publish:
+    needs: [pack, test]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    environment: nuget
+    permissions:
+      id-token: write # for the temporary nuget.org key
+    steps:
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # Pushes the .snupkg next to it too.
+      - name: Publish
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "package/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json

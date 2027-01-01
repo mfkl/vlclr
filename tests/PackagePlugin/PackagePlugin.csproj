@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The plugin of src/VLCLR/README.md, built from the NuGet package alone, as
+       a user would. tests/VlcEndToEnd/run.sh packs VLCLR and runs it in VLC;
+       it is not in vlclr.sln, as it can't restore before that. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <AssemblyName>libmy_filter_plugin</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="VLCLR" Version="0.0.0-e2e" />
+  </ItemGroup>
+
+</Project>
