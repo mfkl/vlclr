@@ -177,11 +177,20 @@ jobs:
           dotnet run --project tools/VLCLR.CImport -c Release --
           emit --manifest "$MANIFEST"
 
+      # Changes the file only when VLC added or removed functions.
+      - name: Update the import library Windows plugins link with
+        run: |
+          if ! ls /usr/lib/llvm-*/bin/llvm-dlltool >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y llvm
+          fi
+          python3 lib/update-libvlccore.py
+
       # Every generated file names the commit; only other changes count.
       - name: Diff without the lines that only carry the commit
         id: diff
         run: |
-          git add -A -- src tests tools
+          git add -A -- src tests tools lib
           if git diff --cached --quiet -I "${PIN:0:8}|${COMMIT:0:8}"; then
             echo "Nothing VLCLR imports changed between ${PIN:0:8} and ${COMMIT:0:8}."
             echo "changed=false" >> "$GITHUB_OUTPUT"
