@@ -90,6 +90,7 @@ public abstract class VLCTextRendererBase : IDisposable
             _context = new VLCRendererContext(filterPtr);
 
             // Log renderer opening
+            VLCBuild.Log(_context.Logger);
             _context.Logger.Info($"[VLCLR] Opening text renderer: {GetType().Name}");
 
             // Call derived class initialization

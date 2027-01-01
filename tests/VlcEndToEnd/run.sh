@@ -20,6 +20,8 @@
 #     logs what the frames allocated when a filter closes),
 #   - dotnet_mcp must answer each of its MCP tools as expected
 #     (mcp-check.py), and stop with VLC,
+#   - tests/PackagePlugin, built from the NuGet package of src/VLCLR alone,
+#     must give the output of VLC's invert filter,
 #   - the zero-mode samples (samples/Zero, no .NET runtime), built where
 #     Zero C# builds libraries (Linux x64 and arm64, macOS arm64, Windows
 #     x64): zero_gaussianblur, zero_yadif and zero_gain must give VLC's output
@@ -94,6 +96,21 @@ for sample in GaussianBlur Yadif VideoOverlay SubtitleRenderer McpRemote Gain Mu
         done
     fi
 done
+
+echo "== Publishing a plugin from the NuGet package"
+# The package is restored to the work folder, everything else from the usual one.
+packages="$(dotnet nuget locals global-packages --list | sed 's/^[^:]*: *//' | tr -d '\r')"
+dotnet pack "$repo/src/VLCLR" -c Release -p:Version=0.0.0-e2e -o "$work/package" --nologo -v quiet \
+    > "$work/publish-package.log" 2>&1 \
+    && cp -R "$repo/tests/PackagePlugin" "$work/PackagePlugin" \
+    && rm -rf "$work/PackagePlugin/bin" "$work/PackagePlugin/obj" \
+    && dotnet publish "$work/PackagePlugin" -c Release --use-current-runtime -o "$work/plugins/PackagePlugin" --nologo -v quiet \
+        -p:VLCLRFrameAllocationCheck=true \
+        -p:RestoreAdditionalProjectSources="$(native_path "$work/package")" \
+        -p:RestorePackagesPath="$(native_path "$work/package/restored")" -p:RestoreFallbackFolders="$packages" \
+        >> "$work/publish-package.log" 2>&1 \
+    || { grep -E 'error|warn' "$work/publish-package.log" | sort -u; fail "publishing tests/PackagePlugin"; }
+ls "$work/plugins/PackagePlugin/"lib*_plugin.$library_suffix > /dev/null 2>&1 || fail "no plugin from the package"
 
 # Zero C# builds libraries for these systems only.
 case "$(uname -s)-$(uname -m)" in
@@ -329,6 +346,10 @@ if [ -n "$zero" ]; then
     "$python" -I "$here/wavdiff.py" "$work/out/gain-stereo-none.wav" "$work/out/gain-default-zero.wav" > /dev/null \
         || fail "gain-default-zero: zero_gain's default (a float config value) did not reach VLC"
 fi
+
+echo "== Comparing the plugin built from the package with VLC's"
+parity invert invert my_filter "" ""
+expect_log invert-dotnet-1 'Made for VLC [0-9a-f]{8}, running in [0-9].*-g[0-9a-f]{7}' "VLC's version is not known"
 
 echo "== Comparing the audio decoder with VLC's"
 mulaw_tone="$work/mulaw.wav"

@@ -91,7 +91,7 @@ gives them again after a change.
 ```diff
 --- a/samples/Gain/Gain.csproj
 +++ b/samples/Zero/Gain/ZeroGain.csproj
-@@ -1,42 +1,11 @@
+@@ -1,36 +1,11 @@
 -<Project Sdk="Microsoft.NET.Sdk">
 -
 +<!-- samples/Gain as a zero-mode plugin: no .NET runtime in the library.
@@ -130,12 +130,6 @@ gives them again after a change.
 -    <ProjectReference Include="..\..\src\VLCLR.Generators\VLCLR.Generators.csproj"
 -                      OutputItemType="Analyzer"
 -                      ReferenceOutputAssembly="false" />
--  </ItemGroup>
--
--  <ItemGroup>
--    <DirectPInvoke Include="libvlccore" />
--    <NativeLibrary Include="..\..\lib\libvlccore.lib" Condition="$(RuntimeIdentifier.StartsWith('win'))" />
--    <LinkerArg Include="-Wl,-undefined,dynamic_lookup" Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
 -  </ItemGroup>
 -
 -  <Import Project="..\..\src\VLCLR\build\VLCLR.targets" />

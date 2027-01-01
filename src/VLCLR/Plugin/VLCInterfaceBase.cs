@@ -58,6 +58,7 @@ public abstract class VLCInterfaceBase : IDisposable
         _context = new VLCInterfaceContext(intfPtr);
         try
         {
+            VLCBuild.Log(_context.Logger);
             _context.Logger.Info($"[VLCLR] Opening interface: {GetType().Name}");
 
             _playlist = VLCPlaylist.Create(intfPtr, _context.Logger);

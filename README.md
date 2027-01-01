@@ -18,6 +18,15 @@ Targets VLC 4.0.6 and .NET 10 on:
 
 CI builds the plugins and runs them inside VLC 4 nightlies on every platform.
 
+## Install
+
+```sh
+dotnet add package VLCLR --prerelease
+```
+
+[The package's page](src/VLCLR/README.md) goes from an empty folder to a
+plugin running in VLC.
+
 ## Minimal plugin
 
 ```csharp
@@ -169,7 +178,6 @@ These are closed source and available under the commercial license.
 - A Native AOT toolchain: MSVC with `vswhere.exe` in `PATH` on Windows, clang
   on Linux, Xcode command line tools on macOS
 - A VLC 4 development build compatible with plugin API 4.0.6
-- On Windows, `lib/libvlccore.lib` when publishing plugins
 
 ## Build and test
 
@@ -180,6 +188,13 @@ dotnet publish samples/VideoOverlay -c Release
 ```
 
 `dotnet publish` targets the current OS and architecture.
+
+## Release
+
+Set `<Version>` in `src/VLCLR/VLCLR.csproj` and the version in
+`src/VLCLR/README.md` (a unit test compares them), then push a tag with the same
+version: `v0.1.0-preview.1`. `.github/workflows/release.yml` tests the package
+in VLC on every platform and publishes it to nuget.org.
 
 ## Repository map
 

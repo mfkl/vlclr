@@ -35,12 +35,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <DirectPInvoke Include="libvlccore" />
-    <NativeLibrary Include="..\..\lib\libvlccore.lib" Condition="$(RuntimeIdentifier.StartsWith('win'))" />
-    <LinkerArg Include="-Wl,-undefined,dynamic_lookup" Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
-  </ItemGroup>
-
-  <ItemGroup>
     <EmbeddedResource Include="Resources\JetBrainsMono-Regular.ttf" />
   </ItemGroup>
 

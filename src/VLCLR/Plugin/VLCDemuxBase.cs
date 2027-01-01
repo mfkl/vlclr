@@ -159,6 +159,7 @@ public abstract unsafe class VLCDemuxBase : IDisposable
         _demux = (Interop.Stream*)demuxPtr;
         try
         {
+            VLCBuild.Log(Context.Logger);
             if (OnOpen(Context))
             {
                 _self = GCHandle.Alloc(this);

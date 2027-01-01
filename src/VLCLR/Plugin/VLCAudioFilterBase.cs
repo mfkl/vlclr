@@ -109,6 +109,7 @@ public abstract class VLCAudioFilterBase : IDisposable
             filter->FormatOut->Audio = filter->FormatIn->Audio;
             filter->FormatOut->Codec = VLCFourCC.FL32;
 
+            VLCBuild.Log(_context.Logger);
             _context.Logger.Info($"[VLCLR] Opening audio filter: {GetType().Name}");
             if (!OnOpen(_context))
             {

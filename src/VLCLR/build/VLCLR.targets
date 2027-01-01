@@ -3,13 +3,31 @@
     Build settings for VLCLR plugins. The NuGet package imports this file
     automatically; projects referencing VLCLR from source import it.
 
-    VLCLRFrameAllocationCheck (default false): log, when a video or audio
-    filter closes, what its frames or blocks allocated on the managed heap after a warm-up
+    A plugin project sets PublishAot, and an AssemblyName VLC can find:
+    lib<name>_plugin. This file links it with libvlccore:
+      - win-x64: the import library next to this file in the package, lib/
+        in the repository. Set VlcCoreLibrary to link with another.
+      - Linux, macOS: nothing to link, VLC has it loaded.
+
+    VLCLRFrameAllocationCheck (default false): log, when a plugin closes, what
+    its frames, blocks or packets allocated on the managed heap after a warm-up
     (a warning when anything). For tests and benchmarks: when it is false the
     AOT compiler leaves the measurement out of the plugin.
   -->
   <PropertyGroup>
     <VLCLRFrameAllocationCheck Condition="'$(VLCLRFrameAllocationCheck)' == ''">false</VLCLRFrameAllocationCheck>
+    <!-- The generated entry points are unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(PublishAot)' == 'true'">
+    <!-- Without it, a plugin ends the VLC process on a Linux system that has no ICU. -->
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(VlcCoreLibrary)' == '' and '$(RuntimeIdentifier)' == 'win-x64'">
+    <VlcCoreLibrary>$(MSBuildThisFileDirectory)libvlccore.lib</VlcCoreLibrary>
+    <VlcCoreLibrary Condition="!Exists('$(VlcCoreLibrary)')">$(MSBuildThisFileDirectory)..\..\..\lib\libvlccore.lib</VlcCoreLibrary>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,4 +35,20 @@
                                     Value="$(VLCLRFrameAllocationCheck)"
                                     Trim="true" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(PublishAot)' == 'true'">
+    <DirectPInvoke Include="libvlccore" />
+    <NativeLibrary Include="$(VlcCoreLibrary)" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(VlcCoreLibrary)' != ''" />
+    <LinkerArg Include="-Wl,-undefined,dynamic_lookup" Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
+  </ItemGroup>
+
+  <Target Name="VLCLRCheckPlugin" BeforeTargets="PrepareForPublish"
+          Condition="'$(PublishAot)' == 'true' and '$(OutputType)' == 'Library'">
+    <Warning Code="VLCLR100"
+             Condition="!$(AssemblyName.StartsWith('lib')) or !$(AssemblyName.EndsWith('_plugin'))"
+             Text="VLC ignores '$(AssemblyName)': it only loads plugins named lib*_plugin. Set AssemblyName, for example to libmy_filter_plugin." />
+    <Error Code="VLCLR101"
+           Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(VlcCoreLibrary)' == ''"
+           Text="VLCLR has no libvlccore to link with for $(RuntimeIdentifier): set VlcCoreLibrary to the path of an import library." />
+  </Target>
 </Project>

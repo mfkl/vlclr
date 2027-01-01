@@ -10,6 +10,25 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The VLC commit the generated interop comes from. -->
+    <VlcCommit>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../tools/VLCLR.CImport/vlc.cimport.json')), '"commit": *"([0-9a-f]{40})"').Groups[1].Value)</VlcCommit>
+  </PropertyGroup>
+
+  <!-- NuGet package: dotnet pack src/VLCLR -c Release. Published by .github/workflows/release.yml. -->
+  <PropertyGroup>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>Martin Finkel</Authors>
+    <Description>Write VLC 4 plugins in C#: video and audio filters, text renderers, audio decoders, demuxers and interfaces, compiled with Native AOT into libraries that VLC loads directly. Preview, for VLC 4 development builds: made from the headers of VLC commit $(VlcCommit.Substring(0, 8)). GPL-2.0-or-later, or a commercial license.</Description>
+    <PackageTags>vlc;libvlc;plugin;video;audio;filter;demuxer;decoder;native-aot</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>GPL-2.0-or-later</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/mfkl/vlclr</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mfkl/vlclr</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,7 +38,25 @@
   <!-- Plugin build settings (feature switches); imported by the package's consumers -->
   <ItemGroup>
     <None Include="build\VLCLR.targets" Pack="true" PackagePath="build" />
+    <None Include="..\..\lib\libvlccore.lib" Pack="true" PackagePath="build" Visible="false" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <!-- The source generator and the analyzer, built by the reference below -->
+    <None Include="..\VLCLR.Generators\bin\$(Configuration)\netstandard2.0\VLCLR.Generators.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
+
+  <!-- VLCBuild.Commit -->
+  <Target Name="WriteVlcCommit" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <VlcCommitFile>$(IntermediateOutputPath)VLCBuild.g.cs</VlcCommitFile>
+    </PropertyGroup>
+    <Error Condition="'$(VlcCommit)' == ''" Text="No commit in tools/VLCLR.CImport/vlc.cimport.json" />
+    <WriteLinesToFile File="$(VlcCommitFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="namespace VLCLR%3B;public static partial class VLCBuild;{;    /// &lt;summary&gt;The VLC commit whose headers this VLCLR was made from.&lt;/summary&gt;;    public const string Commit = &quot;$(VlcCommit)&quot;%3B;}" />
+    <ItemGroup>
+      <Compile Include="$(VlcCommitFile)" />
+    </ItemGroup>
+  </Target>
 
   <!-- build/zero is compiled into zero-mode plugins (VLCLR.Zero.targets), not into VLCLR:
        its shims stand in for .NET types. -->
@@ -32,7 +69,7 @@
     <EmbeddedResource Include="ILLink.Substitutions.xml" LogicalName="ILLink.Substitutions.xml" />
   </ItemGroup>
 
-  <!-- Include the source generator for consumers of this package -->
+  <!-- The source generator, packed above -->
   <ItemGroup>
     <ProjectReference Include="..\VLCLR.Generators\VLCLR.Generators.csproj"
                       OutputItemType="Analyzer"
