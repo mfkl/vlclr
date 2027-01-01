@@ -52,6 +52,8 @@ failures=0
 
 rm -rf "$work"
 mkdir -p "$work/plugins" "$work/out"
+# Absolute: NuGet resolves a relative folder from the project it restores.
+work="$(cd "$work" && pwd)"
 
 fail() {
     echo "FAIL: $*"
