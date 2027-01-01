@@ -88,7 +88,8 @@ public readonly ref struct VLCFrame
     public long Date => GetPicture().Date;
 
     /// <summary>
-    /// Gets a span over the pixel data for a specific plane.
+    /// Gets a span over the pixel data for a specific plane, with the padding
+    /// that can follow each line (see <see cref="GetVisibleLine"/>).
     /// </summary>
     /// <param name="planeIndex">The plane index (0-4)</param>
     /// <returns>A span of bytes covering the plane's pixel data</returns>
@@ -105,21 +106,17 @@ public readonly ref struct VLCFrame
     }
 
     /// <summary>
-    /// Gets a span over the visible pixel data for a specific plane.
-    /// This excludes any padding at the end of each line.
+    /// Gets the visible bytes of one line of a plane, without the padding that
+    /// can follow them in memory.
     /// </summary>
     /// <param name="planeIndex">The plane index (0-4)</param>
-    /// <returns>A span of bytes covering the plane's visible pixel data</returns>
-    public unsafe Span<byte> GetVisiblePlaneSpan(int planeIndex)
+    /// <param name="line">The line, from 0 to the plane's <see cref="VLCPlane.VisibleLines"/> - 1</param>
+    public unsafe Span<byte> GetVisibleLine(int planeIndex, int line)
     {
         var plane = GetPlane(planeIndex);
-        if (plane.Pixels == 0) return Span<byte>.Empty;
-
-        // Calculate visible size: visiblePitch * visibleLines
-        int size = plane.VisiblePitch * plane.VisibleLines;
-        if (size <= 0) return Span<byte>.Empty;
-
-        return new Span<byte>((void*)plane.Pixels, size);
+        ArgumentOutOfRangeException.ThrowIfNegative(line);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(line, plane.VisibleLines);
+        return new Span<byte>((byte*)plane.Pixels + (nint)line * plane.Pitch, plane.VisiblePitch);
     }
 
     /// <summary>
